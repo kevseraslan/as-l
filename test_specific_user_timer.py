@@ -7,7 +7,7 @@ with app.app_context():
         print(f"\nTesting /timer for user: {user.UserName} (ID: {user.UserId})")
         client = app.test_client()
         with client.session_transaction() as sess:
-            sess['_user_id'] = str(user.UserId)
+            sess['_user_id'] = user.get_id()
             sess['_fresh'] = True
         
         try:

@@ -1,0 +1,319 @@
+{
+  "results": [
+    {
+      "route": "/welcome",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/welcome",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/welcome",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/welcome",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/welcome",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "route": "/login",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/login",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/login",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/login",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/login",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "route": "/register",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/register",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/register",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/register",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/register",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "flow": "registration_mismatch_validation",
+      "valid": false
+    },
+    {
+      "flow": "registration",
+      "validity_before_mismatch": {
+        "valid": true,
+        "invalid": []
+      },
+      "status": "http://127.0.0.1:5099/login"
+    },
+    {
+      "flow": "login",
+      "status": "http://127.0.0.1:5099/welcome_options"
+    },
+    {
+      "flow": "ai_quiz_mocked",
+      "status": "rendered",
+      "question_text": "2+2 kaçtır?"
+    },
+    {
+      "route": "/",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "route": "/add_question",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/add_question",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/add_question",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/add_question",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/add_question",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "route": "/hedefleyici",
+      "width": 360,
+      "status": 200,
+      "document_width": 360,
+      "body_width": 360
+    },
+    {
+      "route": "/hedefleyici",
+      "width": 390,
+      "status": 200,
+      "document_width": 390,
+      "body_width": 390
+    },
+    {
+      "route": "/hedefleyici",
+      "width": 768,
+      "status": 200,
+      "document_width": 768,
+      "body_width": 768
+    },
+    {
+      "route": "/hedefleyici",
+      "width": 1024,
+      "status": 200,
+      "document_width": 1024,
+      "body_width": 1024
+    },
+    {
+      "route": "/hedefleyici",
+      "width": 1440,
+      "status": 200,
+      "document_width": 1440,
+      "body_width": 1440
+    },
+    {
+      "flow": "question_create_upload",
+      "status": 200,
+      "question_id": 1,
+      "private_marker": "private/ac31408659cd4d2b83374623e8b19278.jpg",
+      "private_image_url": "/private/question-images/1/ac31408659cd4d2b83374623e8b19278.jpg"
+    },
+    {
+      "flow": "question_image_owner_read",
+      "status": 200,
+      "content_type": "image/jpeg"
+    },
+    {
+      "flow": "stored_xss_payload",
+      "status": "not-executed"
+    },
+    {
+      "flow": "csrf_missing_token",
+      "status": 400
+    },
+    {
+      "flow": "repeat_advance",
+      "status": 200,
+      "body": {
+        "failed_count": 0,
+        "is_completed": false,
+        "message": "Tekrar aşaması güncellendi.",
+        "repeat_count": 1,
+        "success": true,
+        "updated_repeat_dates": {
+          "repeat1": "20.12.2026",
+          "repeat2": "21.12.2026",
+          "repeat3": "22.12.2026"
+        }
+      }
+    },
+    {
+      "flow": "repeat_stale_replay",
+      "status": 409,
+      "body": {
+        "error": "Tekrar aşaması değişmiş veya soru tamamlanmış. Sayfayı yenileyin.",
+        "success": false
+      }
+    },
+    {
+      "flow": "shorts_upload_mocked",
+      "status": 200,
+      "private_image_url": "/private/shorts-images/1/6ce2f6ba822a4d479889b3987e603c3d.jpg"
+    },
+    {
+      "flow": "shorts_image_owner_read",
+      "status": 200
+    },
+    {
+      "flow": "private_image_other_user_read",
+      "status": 404,
+      "registration_validity": {
+        "valid": true,
+        "invalid": []
+      }
+    },
+    {
+      "flow": "shorts_other_user_action",
+      "status": 404
+    },
+    {
+      "flow": "question_delete_and_file_cleanup",
+      "status": 200,
+      "questions_remaining": 0
+    },
+    {
+      "flow": "deleted_private_image_read",
+      "status": 404
+    },
+    {
+      "flow": "logout",
+      "status": "http://127.0.0.1:5099/welcome"
+    },
+    {
+      "flow": "private_image_anonymous_read",
+      "status": 302
+    }
+  ],
+  "console_errors": [],
+  "failed_same_origin": []
+}

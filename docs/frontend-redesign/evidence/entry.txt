@@ -1,0 +1,25 @@
+welcome 320 320
+login 320 320
+register 320 320
+welcome 360 360
+login 360 360
+register 360 360
+welcome 390 390
+login 390 390
+register 390 390
+welcome 768 768
+login 768 768
+register 768 768
+welcome 1024 1024
+login 1024 1024
+register 1024 1024
+welcome 1440 1440
+login 1440 1440
+register 1440 1440
+welcome 1920 1920
+login 1920 1920
+register 1920 1920
+welcome 375 375
+login 375 375
+register 375 375
+PASS

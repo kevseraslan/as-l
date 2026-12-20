@@ -1,0 +1,799 @@
+{
+  "counts": {
+    "forms": 29,
+    "buttons": 132,
+    "links": 186,
+    "inputs": 95,
+    "templates": 64,
+    "routes": 98,
+    "static_js": 2,
+    "unique_route_paths": 89,
+    "route_method_operations": 98
+  },
+  "operations": [
+    {
+      "path": "/welcome",
+      "method": "GET",
+      "handler": "welcome",
+      "line": 735,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/api/csrf-token",
+      "method": "GET",
+      "handler": "api_csrf_token",
+      "line": 740,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/private/question-images/<int:user_id>/<filename>",
+      "method": "GET",
+      "handler": "serve_private_question_image",
+      "line": 747,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/private/shorts-images/<int:user_id>/<filename>",
+      "method": "GET",
+      "handler": "serve_private_short_image",
+      "line": 755,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/check_session",
+      "method": "GET",
+      "handler": "check_session",
+      "line": 762,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/api/notifications",
+      "method": "GET",
+      "handler": "api_notifications",
+      "line": 775,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/api/today_questions",
+      "method": "GET",
+      "handler": "api_today_questions",
+      "line": 856,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/api/shorts/videos",
+      "method": "GET",
+      "handler": "get_ai_shorts_videos",
+      "line": 948,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/shorts/clear",
+      "method": "POST",
+      "handler": "clear_ai_shorts",
+      "line": 1034,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/generate_shorts",
+      "method": "POST",
+      "handler": "api_generate_shorts",
+      "line": 1301,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/api/generate",
+      "method": "POST",
+      "handler": "generate_ai_question",
+      "line": 1400,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/shorts/upload",
+      "method": "POST",
+      "handler": "upload_ai_short_question",
+      "line": 1414,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/shorts/<video_id>/action",
+      "method": "POST",
+      "handler": "update_ai_short_action",
+      "line": 1478,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/logo.png",
+      "method": "GET",
+      "handler": "logo_image",
+      "line": 1497,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/privacy",
+      "method": "GET",
+      "handler": "privacy",
+      "line": 1511,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/terms",
+      "method": "GET",
+      "handler": "terms",
+      "line": 1515,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/support",
+      "method": "GET",
+      "handler": "support",
+      "line": 1519,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/research",
+      "method": "GET",
+      "handler": "research",
+      "line": 1523,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/notifications",
+      "method": "GET",
+      "handler": "notifications",
+      "line": 1528,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/mark_notification_read/<int:notification_id>",
+      "method": "POST",
+      "handler": "mark_notification_read",
+      "line": 1646,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/today_questions",
+      "method": "GET",
+      "handler": "today_questions",
+      "line": 1652,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/past_questions",
+      "method": "GET",
+      "handler": "past_questions",
+      "line": 1684,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/reminders",
+      "method": "GET",
+      "handler": "reminders",
+      "line": 1733,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/set_reminder/<int:question_id>",
+      "method": "POST",
+      "handler": "index",
+      "line": 1749,
+      "auth": false,
+      "template_count": 2
+    },
+    {
+      "path": "/",
+      "method": "GET",
+      "handler": "index",
+      "line": 1749,
+      "auth": false,
+      "template_count": 2
+    },
+    {
+      "path": "/register",
+      "method": "GET",
+      "handler": "register",
+      "line": 1941,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/register",
+      "method": "POST",
+      "handler": "register",
+      "line": 1941,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/api/social_login",
+      "method": "POST",
+      "handler": "api_social_login",
+      "line": 2015,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/login",
+      "method": "GET",
+      "handler": "login",
+      "line": 2093,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/login",
+      "method": "POST",
+      "handler": "login",
+      "line": 2093,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/welcome_options",
+      "method": "GET",
+      "handler": "welcome_options",
+      "line": 2139,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/welcome_after_login",
+      "method": "GET",
+      "handler": "welcome_after_login",
+      "line": 2146,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/hedefleyici",
+      "method": "GET",
+      "handler": "hedefleyici",
+      "line": 2151,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/kitaplarim",
+      "method": "GET",
+      "handler": "kitaplarim",
+      "line": 2305,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/gorevlerim",
+      "method": "GET",
+      "handler": "gorevlerim",
+      "line": 2311,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/timer",
+      "method": "GET",
+      "handler": "timer",
+      "line": 2379,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/listening",
+      "method": "GET",
+      "handler": "listening",
+      "line": 2499,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/mark_listening_watched",
+      "method": "POST",
+      "handler": "mark_listening_watched",
+      "line": 2505,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/profile",
+      "method": "GET",
+      "handler": "profile",
+      "line": 2518,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/profile",
+      "method": "POST",
+      "handler": "profile",
+      "line": 2518,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/logout",
+      "method": "POST",
+      "handler": "logout",
+      "line": 2592,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/add_question",
+      "method": "GET",
+      "handler": "add_question",
+      "line": 2598,
+      "auth": true,
+      "template_count": 2
+    },
+    {
+      "path": "/add_question",
+      "method": "POST",
+      "handler": "add_question",
+      "line": 2598,
+      "auth": true,
+      "template_count": 2
+    },
+    {
+      "path": "/edit_question/<int:question_id>",
+      "method": "GET",
+      "handler": "edit_question",
+      "line": 2698,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/edit_question/<int:question_id>",
+      "method": "POST",
+      "handler": "edit_question",
+      "line": 2698,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/view_today_question/<int:question_id>",
+      "method": "GET",
+      "handler": "view_today_question",
+      "line": 2723,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/view_question/<int:question_id>",
+      "method": "GET",
+      "handler": "view_question",
+      "line": 2738,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/api/dashboard",
+      "method": "GET",
+      "handler": "api_dashboard",
+      "line": 2812,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/category_questions/<int:category_id>",
+      "method": "GET",
+      "handler": "api_category_questions",
+      "line": 2912,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/categories",
+      "method": "GET",
+      "handler": "api_categories",
+      "line": 2940,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/ai_quiz",
+      "method": "GET",
+      "handler": "ai_quiz_home",
+      "line": 2953,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/generate_ai_quiz",
+      "method": "POST",
+      "handler": "generate_ai_quiz",
+      "line": 2958,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/add_note/<int:question_id>",
+      "method": "POST",
+      "handler": "add_note",
+      "line": 3113,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/ai_shorts",
+      "method": "GET",
+      "handler": "ai_shorts",
+      "line": 3149,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/api/save_short_to_pool",
+      "method": "POST",
+      "handler": "save_short_to_pool",
+      "line": 3156,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/shorts_feed",
+      "method": "GET",
+      "handler": "shorts_feed",
+      "line": 3206,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/delete_question/<int:question_id>",
+      "method": "POST",
+      "handler": "delete_question",
+      "line": 3211,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/mark_completed/<int:question_id>",
+      "method": "POST",
+      "handler": "mark_completed",
+      "line": 3306,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/settings",
+      "method": "GET",
+      "handler": "api_settings",
+      "line": 3311,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/settings",
+      "method": "POST",
+      "handler": "api_settings",
+      "line": 3311,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/settings",
+      "method": "GET",
+      "handler": "settings",
+      "line": 3380,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/category/<int:category_id>",
+      "method": "GET",
+      "handler": "category_questions",
+      "line": 3385,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/favorites",
+      "method": "GET",
+      "handler": "favorites",
+      "line": 3429,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/toggle_favorite/<int:question_id>",
+      "method": "POST",
+      "handler": "toggle_favorite",
+      "line": 3470,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/get_reminders",
+      "method": "GET",
+      "handler": "get_reminders",
+      "line": 3501,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/delete_reminder/<int:reminder_id>",
+      "method": "POST",
+      "handler": "delete_reminder",
+      "line": 3527,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/forgot_password",
+      "method": "GET",
+      "handler": "forgot_password",
+      "line": 3594,
+      "auth": false,
+      "template_count": 2
+    },
+    {
+      "path": "/forgot_password",
+      "method": "POST",
+      "handler": "forgot_password",
+      "line": 3594,
+      "auth": false,
+      "template_count": 2
+    },
+    {
+      "path": "/save_pomodoro",
+      "method": "POST",
+      "handler": "save_pomodoro",
+      "line": 3626,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/login/google",
+      "method": "GET",
+      "handler": "login_google",
+      "line": 3645,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/login/google/authorize",
+      "method": "GET",
+      "handler": "google_authorize",
+      "line": 3650,
+      "auth": false,
+      "template_count": 0
+    },
+    {
+      "path": "/verify_security",
+      "method": "POST",
+      "handler": "verify_security",
+      "line": 3689,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/reset_password/<token>",
+      "method": "GET",
+      "handler": "reset_password",
+      "line": 3707,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/reset_password/<token>",
+      "method": "POST",
+      "handler": "reset_password",
+      "line": 3707,
+      "auth": false,
+      "template_count": 1
+    },
+    {
+      "path": "/report",
+      "method": "GET",
+      "handler": "report",
+      "line": 3737,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/pomodoro_settings",
+      "method": "GET",
+      "handler": "pomodoro_settings",
+      "line": 3779,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/hide_question/<int:question_id>",
+      "method": "POST",
+      "handler": "hide_question",
+      "line": 3784,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/progress_report",
+      "method": "GET",
+      "handler": "progress_report",
+      "line": 3799,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/progress",
+      "method": "GET",
+      "handler": "progress",
+      "line": 3875,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/add_task",
+      "method": "POST",
+      "handler": "add_task",
+      "line": 4048,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/update_book_progress/<int:book_id>",
+      "method": "POST",
+      "handler": "update_book_progress",
+      "line": 4094,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/add_quote/<int:book_id>",
+      "method": "POST",
+      "handler": "add_quote",
+      "line": 4124,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/add_book",
+      "method": "POST",
+      "handler": "add_book",
+      "line": 4162,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/edit_task/<int:task_id>",
+      "method": "GET",
+      "handler": "edit_task",
+      "line": 4195,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/edit_task/<int:task_id>",
+      "method": "POST",
+      "handler": "edit_task",
+      "line": 4195,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/delete_task",
+      "method": "POST",
+      "handler": "delete_task",
+      "line": 4223,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/get_task/<int:task_id>",
+      "method": "GET",
+      "handler": "get_task",
+      "line": 4242,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/edit_task_modal",
+      "method": "POST",
+      "handler": "edit_task_modal",
+      "line": 4257,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/complete_task/<int:task_id>",
+      "method": "POST",
+      "handler": "complete_task",
+      "line": 4282,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/update_repeat_count/<int:question_id>",
+      "method": "POST",
+      "handler": "update_repeat_count",
+      "line": 4297,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/mark_failed/<int:question_id>",
+      "method": "POST",
+      "handler": "mark_failed",
+      "line": 4302,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/next_question/<int:current_id>",
+      "method": "GET",
+      "handler": "next_question",
+      "line": 4391,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/send-message",
+      "method": "POST",
+      "handler": "send_message",
+      "line": 4472,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/soru-coz",
+      "method": "GET",
+      "handler": "soru_coz",
+      "line": 4601,
+      "auth": true,
+      "template_count": 1
+    },
+    {
+      "path": "/api/solve-image",
+      "method": "POST",
+      "handler": "solve_image",
+      "line": 4607,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/api/save-solved-question",
+      "method": "POST",
+      "handler": "save_solved_question",
+      "line": 4696,
+      "auth": true,
+      "template_count": 0
+    },
+    {
+      "path": "/health/live",
+      "method": "GET",
+      "handler": "live",
+      "line": 11,
+      "auth": false,
+      "source": "wsgi.py"
+    },
+    {
+      "path": "/health/ready",
+      "method": "GET",
+      "handler": "ready",
+      "line": 16,
+      "auth": false,
+      "source": "wsgi.py"
+    }
+  ]
+}

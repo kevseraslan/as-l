@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/api/category_questions/1",
+    "added": 20,
+    "sql": 3,
+    "wall_ms": 5.25,
+    "cpu_ms": 0.0,
+    "returned": 20
+  },
+  {
+    "path": "/past_questions",
+    "added": 20,
+    "sql": 2,
+    "wall_ms": 5.04,
+    "cpu_ms": 15.62,
+    "returned": 10
+  },
+  {
+    "path": "/progress_report",
+    "added": 20,
+    "sql": 7,
+    "wall_ms": 9.31,
+    "cpu_ms": 0.0
+  },
+  {
+    "path": "/progress",
+    "added": 20,
+    "sql": 8,
+    "wall_ms": 306.58,
+    "cpu_ms": 265.62
+  },
+  {
+    "path": "/api/category_questions/2",
+    "added": 4000,
+    "sql": 3,
+    "wall_ms": 11.09,
+    "cpu_ms": 15.62,
+    "returned": 500
+  },
+  {
+    "path": "/past_questions",
+    "added": 4000,
+    "sql": 2,
+    "wall_ms": 30.18,
+    "cpu_ms": 31.25,
+    "returned": 2010
+  },
+  {
+    "path": "/progress_report",
+    "added": 4000,
+    "sql": 7,
+    "wall_ms": 6.38,
+    "cpu_ms": 0.0
+  },
+  {
+    "path": "/progress",
+    "added": 4000,
+    "sql": 8,
+    "wall_ms": 471.49,
+    "cpu_ms": 453.12
+  }
+]

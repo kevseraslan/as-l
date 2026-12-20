@@ -1,0 +1,33 @@
+# Ortak tasarım ve entegrasyon
+static/css/revise.css ortak renk, boşluk, tipografi, odak, köşe, gölge ve hareket tercihlerini tanımlar. 31 şablonda doğrudan bağlandı. Diğer sayfalar temel şablonlardan yararlanabilir. QA bulgularındaki giriş dili, alan adları, metin yedeği ve Planlayıcı bağlantısı düzeltildi. app.py, tests/test_research_page.py, tests/redesign_matrix.py, tests/entry_browser.py ve static/js/jquery-3.6.0.min.js entegrasyona dahildir. Aşağıdaki liste ortak stilin doğrudan bağlandığı şablonları gösterir.
+templates\add_question.html
+templates\ai_quiz.html
+templates\ai_shorts.html
+templates\base.html
+templates\base_no_nav.html
+templates\category_questions.html
+templates\chat.html
+templates\edit_question.html
+templates\forgot_password.html
+templates\forgot_password_security.html
+templates\hedefleyici.html
+templates\login.html
+templates\gorevlerim.html
+templates\notifications.html
+templates\index.html
+templates\favorites.html
+templates\past_questions.html
+templates\privacy.html
+templates\profile.html
+templates\register.html
+templates\reset_password.html
+templates\settings.html
+templates\soru_coz.html
+templates\shorts_feed.html
+templates\support.html
+templates\terms.html
+templates\timer.html
+templates\today_questions.html
+templates\users.html
+templates\welcome_new.html
+templates\view_question.html

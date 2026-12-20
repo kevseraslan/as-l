@@ -2,183 +2,25 @@
 
 {% block title %}Kitaplarım{% endblock %}
 
-{% block styles %}
-{{ super() }}
-<style>
-    /* Add the new background style here */
-    .kitaplarim-bg {
-        background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
-        position: fixed;
-        left: 0; top: 0; width: 100vw; height: 100vh;
-        z-index: -1;
-    }
-    /* Kitaplarım sayfasına özel stiller */
-    h2 {
-        color: #232323;
-        font-size: 2.2rem;
-        font-weight: 800;
-        margin-bottom: 0.8rem;
-        margin-top: 2.5rem;
-        text-shadow: 0 0 15px #fff, 0 0 20px #fff;
-    }
-    
-    .card {
-        background-color: rgba(26, 20, 64, 0.8);
-        border: 1px solid rgba(106, 55, 181, 0.3);
-        border-radius: 15px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        transition: all 0.3s ease;
-        color: #FFF;
-        backdrop-filter: blur(5px);
-    }
-    
-    .card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 35px rgba(46, 205, 200, 0.3);
-        border-color: var(--accent-turquoise);
-    }
-    
-    .card-title {
-        color: white;
-        text-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
-    }
-    
-    .card-subtitle {
-        color: #CCC !important;
-    }
-    
-    .card-text {
-        color: #EEE;
-    }
-    
-    .text-muted {
-        color: #AAA !important;
-    }
-    
-    .btn-primary {
-        background: linear-gradient(135deg, rgba(106, 55, 181, 0.9), rgba(132, 81, 209, 0.9));
-        border: none;
-        box-shadow: 0 0 15px rgba(106, 55, 181, 0.5);
-    }
-    
-    .btn-primary:hover {
-        background: linear-gradient(135deg, rgba(132, 81, 209, 0.9), rgba(106, 55, 181, 0.9));
-        transform: translateY(-3px);
-    }
-    
-    .btn-outline-primary {
-        color: #FFF;
-        border-color: rgba(106, 55, 181, 0.5);
-    }
-    
-    .btn-outline-primary:hover {
-        background-color: rgba(106, 55, 181, 0.3);
-        color: #FFF;
-        border-color: rgba(106, 55, 181, 0.8);
-    }
-    
-    .btn-outline-success {
-        color: #FFF;
-        border-color: rgba(46, 205, 200, 0.5);
-    }
-    
-    .btn-outline-success:hover {
-        background-color: rgba(46, 205, 200, 0.3);
-        color: #FFF;
-        border-color: rgba(46, 205, 200, 0.8);
-    }
-    
-    .btn-outline-danger {
-        color: #FFF;
-        border-color: rgba(245, 111, 173, 0.5);
-    }
-    
-    .btn-outline-danger:hover {
-        background-color: rgba(245, 111, 173, 0.3);
-        color: #FFF;
-        border-color: rgba(245, 111, 173, 0.8);
-    }
-    
-    .btn-outline-light {
-        color: #FFF;
-        border-color: rgba(255, 255, 255, 0.5);
-    }
-    
-    .btn-outline-light:hover {
-        background-color: rgba(255, 255, 255, 0.2);
-        color: #FFF;
-    }
-    
-    .list-group-item {
-        background-color: rgba(26, 20, 64, 0.5);
-        border: 1px solid rgba(106, 55, 181, 0.2);
-        color: #EEE;
-    }
-    
-    .progress {
-        height: 10px;
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-    
-    .progress-bar {
-        background: linear-gradient(135deg, rgba(46, 205, 200, 0.9), rgba(106, 55, 181, 0.9));
-    }
-    
-    .modal-content {
-        background-color: #fff !important;
-        color: #222 !important;
-        border-radius: 12px;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-    }
-    
-    .modal-header, .modal-footer {
-        background: #f8f9fa !important;
-        color: #222 !important;
-        border-color: #eee !important;
-    }
-    
-    .form-control {
-        background-color: #fff !important;
-        color: #222 !important;
-        border: 1px solid #ccc !important;
-    }
-    
-    .form-control:focus {
-        background-color: #f5f5f5 !important;
-        color: #222 !important;
-        border-color: #30E8E8 !important;
-        box-shadow: 0 0 0 0.15rem rgba(46,205,200,0.15) !important;
-    }
-    
-    .form-label {
-        color: #333 !important;
-    }
-    
-    .modal-backdrop {
-        z-index: 1040 !important;
-        display: none !important;
-    }
-    .modal {
-        z-index: 1050 !important;
-    }
-    .modal-content, .modal-dialog, .modal-body, .modal-header, .modal-footer, .form-control {
-        pointer-events: auto !important;
-    }
-    
-    .modal.show .modal-dialog {
-        position: fixed;
-        top: 50% !important;
-        left: 50% !important;
-        transform: translate(-50%, -50%) !important;
-        margin: 0 !important;
-    }
-</style>
-{% endblock %}
-
+{% block header_title %}Kitaplarım{% endblock %}
 {% block hedefleyici_content %}
-<div class="kitaplarim-bg"></div>
+<style>
+#book-list .card-body {padding:1rem;background:white;border-radius:1rem;margin-bottom:1rem}
+#book-list .card-title, #book-list .modal-title {font-weight:bold;font-size:1.15rem}
+#book-list .btn {padding:.45rem .7rem;border-radius:.6rem;background:#edf2ff;color:#2346a1;margin:.2rem}
+#book-list .btn-primary {background:#2549ae;color:white}
+#book-list .btn-outline-danger {background:#fff1f1;color:#a51b24}
+#book-list dialog {width:min(92vw,28rem);padding:1.4rem;border-radius:1rem;margin:auto}
+#book-list dialog::backdrop {background:#0f172a88}
+#book-list .modal-header,#book-list .modal-footer {display:flex;justify-content:space-between;align-items:center}
+#book-list .btn-close::after {content:"×";font-size:1.5rem}
+#book-list .form-control {display:block;width:100%;margin:.4rem 0 1rem;border:1px solid #94a3b8;border-radius:.5rem;padding:.5rem}
+#book-list .list-group-item {border-top:1px solid #ddd;padding:.75rem 0;overflow-wrap:anywhere}
+#book-list .progress-bar {background:#dbebff;border-radius:.5rem;margin:.6rem 0}
+</style>
+{% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
 <input type="hidden" id="csrf_token_global" value="{{ csrf_token() }}">
-<div class="container-fluid">
+<div id="book-list" class="container-fluid">
     <div class="row">
         <div class="col-15">
             <h2 style="color:#232323; text-shadow:0 0 15px #fff, 0 0 20px #fff; font-size: 2.2rem; font-weight: 800; text-align: left; margin-bottom: 0.8rem; margin-top: 2.5rem; letter-spacing: 2px;"><i class="fas fa-book" style="margin-right: 12px;"></i>Kitaplarım</h2>
@@ -238,7 +80,7 @@
                                                 <div class="btn-group btn-group-sm">
                                                     <button type="button" class="btn btn-outline-primary edit-quote" 
                                                             data-quote-id="{{ quote.QuoteId }}"
-                                                            data-page-number="{{ quote.PageNumber }}"
+                                                            data-max="{{ book.TotalPages }}" data-page-number="{{ quote.PageNumber }}"
                                                             data-content="{{ quote.Content }}">
                                                         Düzenle
                                                     </button>
@@ -256,19 +98,19 @@
                             </div>
                         </div>
                         <!-- İlerleme Güncelleme Modal -->
-                        <div class="modal fade" id="updateProgressModal{{ book.BookId }}" tabindex="-1">
+                        <dialog class="modal" id="updateProgressModal{{ book.BookId }}" tabindex="-1">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
                                         <h5 class="modal-title">İlerleme Güncelle</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="İlerleme penceresini kapat"></button>
                                     </div>
                                     <form action="{{ url_for('update_book_progress', book_id=book.BookId) }}" method="POST">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <div class="modal-body">
                                             <div class="mb-3">
-                                                <label for="current_page" class="form-label">Mevcut Sayfa</label>
-                                                <input type="number" class="form-control" id="current_page" name="current_page" 
+                                                <label for="current_page-{{ book.BookId }}" class="form-label">Mevcut Sayfa</label>
+                                                <input type="number" class="form-control" id="current_page-{{ book.BookId }}" name="current_page" 
                                                        min="0" max="{{ book.TotalPages }}" value="{{ book.CurrentPage }}" required>
                                             </div>
                                         </div>
@@ -279,26 +121,26 @@
                                     </form>
                                 </div>
                             </div>
-                        </div>
+                        </dialog>
                         <!-- Alıntı Ekleme Modal -->
-                        <div class="modal fade" id="addQuoteModal{{ book.BookId }}" tabindex="-1">
+                        <dialog class="modal" id="addQuoteModal{{ book.BookId }}" tabindex="-1">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
                                         <h5 class="modal-title">Alıntı Ekle</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Alıntı penceresini kapat"></button>
                                     </div>
                                     <form action="{{ url_for('add_quote', book_id=book.BookId) }}" method="POST">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <div class="modal-body">
                                             <div class="mb-3">
-                                                <label for="page_number" class="form-label">Sayfa Numarası</label>
-                                                <input type="number" class="form-control" id="page_number" name="page_number" 
+                                                <label for="page_number-{{ book.BookId }}" class="form-label">Sayfa Numarası</label>
+                                                <input type="number" class="form-control" id="page_number-{{ book.BookId }}" name="page_number" 
                                                        min="1" max="{{ book.TotalPages }}" required>
                                             </div>
                                             <div class="mb-3">
-                                                <label for="content" class="form-label">Alıntı</label>
-                                                <textarea class="form-control" id="content" name="content" rows="3" required></textarea>
+                                                <label for="content-{{ book.BookId }}" class="form-label">Alıntı</label>
+                                                <textarea class="form-control" id="content-{{ book.BookId }}" name="content" rows="3" required></textarea>
                                             </div>
                                         </div>
                                         <div class="modal-footer">
@@ -308,7 +150,7 @@
                                     </form>
                                 </div>
                             </div>
-                        </div>
+                        </dialog>
                         {% endfor %}
                     </div>
                     {% else %}
@@ -322,12 +164,12 @@
     </div>
     
     <!-- Yeni Kitap Ekleme Modal -->
-    <div class="modal fade" id="addBookModal" tabindex="-1">
+    <dialog class="modal" id="addBookModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Yeni Kitap Ekle</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kitap ekleme penceresini kapat"></button>
                 </div>
                 <form action="{{ url_for('add_book') }}" method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -352,15 +194,15 @@
                 </form>
             </div>
         </div>
-    </div>
+    </dialog>
     
     <!-- Alıntı Düzenleme Modal -->
-    <div class="modal fade" id="editQuoteModal" tabindex="-1">
+    <dialog class="modal" id="editQuoteModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Alıntı Düzenle</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Alıntı düzenleme penceresini kapat"></button>
                 </div>
                 <form id="editQuoteForm" method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -381,80 +223,38 @@
                 </form>
             </div>
         </div>
-    </div>
+    </dialog>
 </div>
-{% endblock %}
 
-{% block scripts %}
-{{ super() }}
 <script>
-// CSRF token'ı global input'tan al
-const csrf_token = document.getElementById('csrf_token_global').value;
-
-document.body.addEventListener('click', function(e) {
-    console.log("Tıklama algılandı!", e.target);
-    // Kitap silme
-    if (e.target.classList.contains('delete-book')) {
-            if (confirm('Bu kitabı silmek istediğinizden emin misiniz?')) {
-            const bookId = e.target.dataset.bookId;
-                fetch(`/delete-book/${bookId}`, {
-                    method: 'POST',
-                    headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrf_token
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    } else {
-                        alert('Kitap silinirken bir hata oluştu.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Bir hata oluştu.');
-                });
-            }
+document.getElementById('book-list').addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.bsDismiss) return button.closest('dialog').close();
+    if (button.dataset.bsTarget) return document.querySelector(button.dataset.bsTarget).showModal();
+    const {quoteId, bookId, pageNumber, content, max} = button.dataset;
+    if (button.matches('.edit-quote')) {
+        const form = document.getElementById('editQuoteForm');
+        form.action = `/edit-quote/${quoteId}`;
+        form.elements.page_number.max = max;
+        form.elements.page_number.value = pageNumber;
+        form.elements.content.value = content;
+        return form.closest('dialog').showModal();
     }
-    // Alıntı silme
-    if (e.target.classList.contains('delete-quote')) {
-            if (confirm('Bu alıntıyı silmek istediğinizden emin misiniz?')) {
-            const quoteId = e.target.dataset.quoteId;
-                fetch(`/delete-quote/${quoteId}`, {
-                    method: 'POST',
-                    headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrf_token
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    } else {
-                        alert('Alıntı silinirken bir hata oluştu.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Bir hata oluştu.');
-                });
-            }
-    }
-    // Alıntı düzenleme (modal açma)
-    if (e.target.classList.contains('edit-quote')) {
-        const quoteId = e.target.dataset.quoteId;
-        const pageNumber = e.target.dataset.pageNumber;
-        const content = e.target.dataset.content;
-    const editQuoteModal = document.getElementById('editQuoteModal');
-    const editQuoteForm = document.getElementById('editQuoteForm');
-            editQuoteForm.action = `/edit-quote/${quoteId}`;
-            document.getElementById('edit_page_number').value = pageNumber;
-            document.getElementById('edit_content').value = content;
-            new bootstrap.Modal(editQuoteModal).show();
+    if (!button.matches('.delete-book,.delete-quote')) return;
+    if (!confirm(bookId ? 'Kitap ve tüm alıntıları silinsin mi?' : 'Alıntı silinsin mi?')) return;
+    button.disabled = true;
+    try {
+        const response = await fetch(bookId ? `/delete-book/${bookId}` : `/delete-quote/${quoteId}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': document.getElementById('csrf_token_global').value}
+        });
+        if (!response.ok || !(await response.json()).success) throw new Error();
+        location.reload();
+    } catch {
+        button.disabled = false;
+        alert('Silme işlemi başarısız oldu. Sayfayı yenileyip tekrar deneyin.');
     }
 });
 </script>
-{% endblock %} 
+{% endblock %}

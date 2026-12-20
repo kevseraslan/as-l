@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
-<title>ReviseMe Shorts – 1 Dk'da 1 Soru</title>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script src="{{ url_for('static', filename='js/csrf-fetch.js') }}" defer></script>
+<title>ReviseMe Kısa Dersler – 1 Dk'da 1 Soru</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1" rel="stylesheet"/>
 <style>
@@ -305,6 +307,7 @@
   }
   #modal-close:hover { background: rgba(255,255,255,.22); }
 </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body>
 
@@ -361,7 +364,7 @@ let loaded      = 0;
 async function fetchVideo() {
   const r = await fetch('/api/generate_shorts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' },
     body: JSON.stringify({ topic: activeTopic })
   });
   return r.json();
@@ -369,6 +372,12 @@ async function fetchVideo() {
 
 /* ── Build & append one card ─────────────────── */
 function addCard(data) {
+  if (typeof data.video_id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(data.video_id)) return;
+  const safeText = value => {
+    const el = document.createElement('span');
+    el.textContent = String(value || '');
+    return el.innerHTML;
+  };
   const accent   = ACCENT[data.topic] || '#6C3AFA';
   const emoji    = EMOJI[data.topic]  || '📖';
   const thumbHQ  = `https://img.youtube.com/vi/${data.video_id}/maxresdefault.jpg`;
@@ -382,7 +391,7 @@ function addCard(data) {
     <div class="thumb-fallback"></div>
     <img class="thumb" src="${thumbHQ}"
          onerror="this.src='${thumbHD}'"
-         alt="${data.title}" loading="lazy"/>
+         alt="" loading="lazy"/>
 
     <div class="g-top"></div>
     <div class="g-bot"></div>
@@ -393,7 +402,7 @@ function addCard(data) {
         <a class="ibtn" href="/">
           <span class="material-symbols-outlined" style="font-size:20px!important">arrow_back</span>
         </a>
-        <div class="brand">ReviseMe <em>Shorts</em><span class="dot"></span></div>
+        <div class="brand">ReviseMe <em>Kısa Dersler</em><span class="dot"></span></div>
       </div>
       <div class="ibtn" id="filter-btn-${data.video_id}" onclick="toggleFilter(event)">
         <span class="material-symbols-outlined" style="font-size:20px!important">tune</span>
@@ -401,7 +410,7 @@ function addCard(data) {
     </div>
 
     <!-- Topic badge -->
-    <div class="badge" style="background:${accent}">${emoji} ${data.topic}</div>
+    <div class="badge" style="background:${accent}">${emoji} ${safeText(data.topic)}</div>
 
     <!-- Central play CTA → opens inline modal -->
     <div class="play-cta" onclick="openModal('${data.video_id}')" style="cursor:pointer">
@@ -414,7 +423,7 @@ function addCard(data) {
     <!-- Bottom info -->
     <div class="info">
       <div class="vt">
-        📖 ${data.title}
+        📖 ${safeText(data.title)}
         <small>1 Dakikada 1 Soru • Site içinde izle</small>
       </div>
       <div class="row">
@@ -434,7 +443,7 @@ function addCard(data) {
         <div class="aic"><span class="material-symbols-outlined" style="font-size:22px!important">favorite</span></div>
         <span class="albl">Beğen</span>
       </div>
-      <div class="act" onclick="toggleSave(this, '${data.video_id}', '${(data.title || '').replace(/'/g, "\\'")}', '${data.topic}')">
+      <div class="act save-short" role="button" tabindex="0">
         <div class="aic"><span class="material-symbols-outlined" style="font-size:22px!important">bookmark</span></div>
         <span class="albl">Kaydet</span>
       </div>
@@ -447,6 +456,11 @@ function addCard(data) {
     </div>
   `;
 
+  const save = card.querySelector('.save-short');
+  save.addEventListener('click', () => toggleSave(save, data.video_id, data.title, data.topic));
+  save.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); save.click(); }
+  });
   feed.appendChild(card);
   loaded++;
   updateProgress();
@@ -524,7 +538,7 @@ async function toggleSave(item, videoId, title, topic) {
   try {
     const r = await fetch('/api/save_short_to_pool', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' },
       body: JSON.stringify({ video_id: videoId, title: title, topic: topic })
     });
     const data = await r.json();

@@ -75,28 +75,34 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
 </style>
-</head>
+<style>
+.welcome-links{display:flex;gap:2rem;font-size:.94rem;font-weight:600;color:#475569}
+.welcome-links a:hover{color:#6421dc}
+nav .welcome-login{display:inline-flex;align-items:center;min-height:44px;padding:0 24px;background:#6824df;color:white;border-radius:24px;font-weight:600}
+nav .welcome-login:hover{background:#511ab8}
+#hakkimizda,#iletisim{scroll-margin-top:180px}
+#hakkimizda:target,#iletisim:target{outline:2px solid #9566e8;outline-offset:6px;border-radius:14px}
+#features,#yontem{scroll-margin-top:195px}
+@media(max-width:850px){.welcome-links{gap:8px 20px;flex-wrap:wrap;font-size:14px;order:3;width:100%;justify-content:center;padding-bottom:12px}}
+</style></head>
 <body class="bg-gray-50 text-slate-900 font-sans antialiased">
 <!-- BEGIN: Navigation -->
 <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-<div class="flex justify-between h-20 items-center">
+<div class="flex flex-wrap justify-between lg:h-20 items-center">
 <!-- Logo -->
 <div class="flex-shrink-0 flex items-center">
 <img src="{{ url_for('static', filename='images/user_logo_exact.png') }}" alt="ReviseMe Logo" class="w-24 h-24 lg:w-32 lg:h-32 object-contain"/>
 </div>
-<!-- Desktop Menu -->
-<div class="hidden md:flex space-x-8 text-sm font-medium text-gray-600">
-<a class="hover:text-indigo-600 transition" href="#features" style="">Features</a>
-<a class="hover:text-indigo-600 transition" href="#pricing" style="">Methodology</a>
-<a class="hover:text-indigo-600 transition" href="#pricing" style="">Pricing</a>
-<a class="hover:text-indigo-600 transition" href="#footer" style="">Success Stories</a>
-<a class="hover:text-indigo-600 transition" href="{{ url_for('ai_shorts') }}" style="">AI Shorts</a>
+<div class="welcome-links">
+<a href="#features">Özellikler</a>
+<a href="#yontem">Öğrenme Yöntemi</a>
+<a href="#hakkimizda">Hakkımızda</a>
+<a href="#iletisim">İletişim</a>
 </div>
 <!-- Actions -->
 <div class="flex items-center gap-4">
-<a class="text-sm font-medium text-gray-600 hover:text-indigo-600" href="{{ url_for('login') }}" style="">Sign In</a>
-<a class="bg-indigo-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200" href="{{ url_for('register') }}" style="">Hadi Başla!</a>
+<a class="welcome-login" href="{{ url_for('login') }}" style="">Giriş Yap</a>
 </div>
 </div>
 </div>
@@ -114,7 +120,7 @@
 <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl" style="">
             Öğrenme Yolculuğunuzu <span class="text-indigo-600" style="">Geliştirin</span>
 </h1>
-<p class="mt-6 text-lg text-gray-500 sm:max-w-xl sm:mx-auto lg:mx-0" style="">
+<p id="yontem" class="mt-6 text-lg text-gray-500 sm:max-w-xl sm:mx-auto lg:mx-0" style="">
             Bilimsel temelli aralıklı tekrar ve aktif hatırlama yöntemleriyle derslerinize odaklanın. Sınav stresini verimli çalışmayla dönüştürün.
           </p>
 <div class="mt-10 sm:flex sm:justify-center lg:justify-start gap-4">
@@ -122,16 +128,14 @@
               Hemen Başla 
               <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M13 7l5 5m0 0l-5 5m5-5H6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </a>
-<a href="{{ url_for('welcome_options') }}" class="mt-3 sm:mt-0 flex items-center justify-center px-8 py-3 border border-gray-200 text-base font-medium rounded-xl text-indigo-600 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10 transition-all" style="">
-              Nasıl Çalışır?
-            </a>
+
 </div>
 <!-- Social Proof -->
 <div class="mt-8 flex items-center sm:justify-center lg:justify-start">
 <div class="flex -space-x-2">
-<img alt="Student" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtitfQBLRfvFMta33MTrdbRJ4dBRTbFXXEqJ07Hl76sTfbX_7NUjVAcSORxap-gMLX03-F0Y2UajzctERXFoDtZOB7-LY2b1hVvZEjQ4pYCaqQmr7-JAtSWUe4mZn_VnBNq0FFG4D34FJByj2M2CLGglI_VpA3B3iiLBaELP2A5TojwnrDsiqhW08vmkigNP6zz7keqU4BupXF0XnIcj939trXrOHzaD7q3ImGLiaFf382zpg2hHWBORxIumEj5Udxd_q4wVhdbqyP" style=""/>
-<img alt="Student" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHYVMoUmNdgNn_iXj3_lgkH4Ol-jzniwN-toLmWmxyfNok05NGF880ehI17f-F6kbIMAC-oLLJeImsL4QUsavc-D0iJDguyAu8sj2MuUNODV84a81utOZaFliX2Z1IcGK2CPAgyHlkrObB0N7w_J5zVxu0VVaCkBjwuAwWLznlIUCSW-mjxDcjEE8SF0KrdwuGEc1p7x7Kay7bhCjP7OCk2a42Is3OwKBjEFiUpQlDsz4l8X6fvTYDod3SEGxBJlzJ2lianLjGn-He" style=""/>
-<img alt="Student" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBgD7Jsfym_MoSp-AH26WsPMSMF5P3rX4F5oakvR0r6dH4RAkWW9w_HSTsoFmVVOBj8g6qsG0BW6p-Ip-3seXZFQw1oMb9czND7aRjFc1JASNcxsgI_KaGh3muhQndu1IzzNM40wLp8dskUgp7ISrVr0mWh92R4bn1Kki0OtNxOiouTaojDgeMuJ9sdChQa0TrsBlQ5jwEBpV-TDlOUJCbd3amtzwRJE-kNy6jsuAi1Peoo4E1mS-2Gz8S15u5yJpOYJeezVi0aIAyU" style=""/>
+<img alt="Öğrenci" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtitfQBLRfvFMta33MTrdbRJ4dBRTbFXXEqJ07Hl76sTfbX_7NUjVAcSORxap-gMLX03-F0Y2UajzctERXFoDtZOB7-LY2b1hVvZEjQ4pYCaqQmr7-JAtSWUe4mZn_VnBNq0FFG4D34FJByj2M2CLGglI_VpA3B3iiLBaELP2A5TojwnrDsiqhW08vmkigNP6zz7keqU4BupXF0XnIcj939trXrOHzaD7q3ImGLiaFf382zpg2hHWBORxIumEj5Udxd_q4wVhdbqyP" style=""/>
+<img alt="Öğrenci" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHYVMoUmNdgNn_iXj3_lgkH4Ol-jzniwN-toLmWmxyfNok05NGF880ehI17f-F6kbIMAC-oLLJeImsL4QUsavc-D0iJDguyAu8sj2MuUNODV84a81utOZaFliX2Z1IcGK2CPAgyHlkrObB0N7w_J5zVxu0VVaCkBjwuAwWLznlIUCSW-mjxDcjEE8SF0KrdwuGEc1p7x7Kay7bhCjP7OCk2a42Is3OwKBjEFiUpQlDsz4l8X6fvTYDod3SEGxBJlzJ2lianLjGn-He" style=""/>
+<img alt="Öğrenci" class="w-10 h-10 rounded-full border-2 border-white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBgD7Jsfym_MoSp-AH26WsPMSMF5P3rX4F5oakvR0r6dH4RAkWW9w_HSTsoFmVVOBj8g6qsG0BW6p-Ip-3seXZFQw1oMb9czND7aRjFc1JASNcxsgI_KaGh3muhQndu1IzzNM40wLp8dskUgp7ISrVr0mWh92R4bn1Kki0OtNxOiouTaojDgeMuJ9sdChQa0TrsBlQ5jwEBpV-TDlOUJCbd3amtzwRJE-kNy6jsuAi1Peoo4E1mS-2Gz8S15u5yJpOYJeezVi0aIAyU" style=""/>
 </div>
 <p class="ml-4 text-sm text-gray-500 font-medium" style="">
 <span class="text-indigo-600" style="">10,000+</span> Öğrenci ReviseMe ile Kazanıyor
@@ -150,8 +154,8 @@
                         <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-full text-center z-50 pointer-events-none">
                             <div class="inline-block bg-white/90 backdrop-blur px-6 py-2 rounded-full shadow-2xl border border-indigo-100 animate-bounce-gentle">
                                 <p class="text-sm font-black text-indigo-900 flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-indigo-600 text-lg">smartphone</span>
-                                    ReviseMe Artık Cebinde!
+                                    
+                                    ReviseMe Artık Cebinde
                                 </p>
                             </div>
                         </div>
@@ -215,7 +219,7 @@
                                         <div class="grid grid-cols-2 gap-3">
                                             <div class="bg-purple-50 p-4 rounded-2xl border border-purple-100 text-left">
                                                 <span class="material-symbols-outlined text-purple-600 text-xl">psychology</span>
-                                                <p class="text-[10px] font-bold text-purple-950 mt-2">AI Analiz</p>
+                                                <p class="text-[10px] font-bold text-purple-950 mt-2">Akıllı Analiz</p>
                                             </div>
                                             <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100 text-left">
                                                 <span class="material-symbols-outlined text-blue-600 text-xl">event_repeat</span>
@@ -247,7 +251,7 @@
                         <!-- Floating Icons (Like, Emoji) -->
                         <div class="absolute bottom-10 left-[-60px] animate-float z-50">
                             <div class="bg-blue-500 p-4 rounded-full shadow-2xl -rotate-12 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-white text-3xl" style="font-variation-settings: 'FILL' 1">thumb_up</span>
+                                <span class="text-white text-sm font-bold">Harika gidiyorsun!</span>
                             </div>
                         </div>
                         <div class="absolute top-1/2 right-[-80px] animate-float-reverse z-50">
@@ -279,7 +283,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Akıllı Tekrar Sistemi</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Unutma eğrisi algoritması ile bilgileri tam unutmaya başladığınız anda hatırlatarak kalıcı hafızaya aktarın.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all" href="{{ url_for('welcome_options') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all" href="{{ url_for('index') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
@@ -287,7 +291,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">İlerleme Takibi</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Öğrenme hızınızı ve ustalık seviyenizi detaylı grafiklerle analiz edin. Hangi konularda zayıf olduğunuzu anında görün.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Verileri İncele <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Verileri İncele <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-6">
@@ -303,7 +307,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Kişiselleştirilmiş Çalışma Planı</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Hedeflerinize ve sınav tarihlerinize göre size özel oluşturulan dinamik çalışma takvimleri ile zamanı yönetin.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Planını Oluştur <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Planını Oluştur <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-6">
@@ -311,7 +315,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Akıllı Hatırlatıcılar</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Çalışma alışkanlıklarınızı analiz eden akıllı bildirimler sayesinde disiplininizi asla kaybetmeyin.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center text-pink-600 mb-6">
@@ -319,7 +323,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Topluluk Desteği</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Diğer öğrencilerle notlarınızı paylaşın, birlikte çalışma grupları kurun ve motivasyonunuzu yüksek tutun.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Topluluğa Katıl <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Topluluğa Katıl <span class="text-lg" style="">→</span></a>
 </div>
 <!-- Duplicate Set for Seamless Loop -->
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
@@ -328,7 +332,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Akıllı Tekrar Sistemi</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Unutma eğrisi algoritması ile bilgileri tam unutmaya başladığınız anda hatırlatarak kalıcı hafızaya aktarın.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all" href="{{ url_for('welcome_options') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 hover:gap-2 transition-all" href="{{ url_for('index') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
@@ -336,7 +340,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">İlerleme Takibi</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Öğrenme hızınızı ve ustalık seviyenizi detaylı grafiklerle analiz edin. Hangi konularda zayıf olduğunuzu anında görün.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Verileri İncele <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Verileri İncele <span class="text-lg" style="">→</span></a>
 </div>
 <div class="w-[280px] md:w-[320px] aspect-square rounded-2xl p-6 card-shadow border border-gray-100 flex flex-col items-center text-center justify-center card-gradient card-hover border-t-4 border-t-indigo-600 card-click-effect overflow-hidden">
 <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 mb-6">
@@ -352,7 +356,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Kişiselleştirilmiş Çalışma Planı</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Hedeflerinize ve sınav tarihlerinize göre size özel oluşturulan dinamik çalışma takvimleri ile zamanı yönetin.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Planını Oluştur <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Planını Oluştur <span class="text-lg" style="">→</span></a>
 </div>
 <div class="min-w-[300px] md:min-w-[350px] rounded-2xl p-8 card-shadow border border-gray-100 flex flex-col h-full card-gradient card-hover border-t-4 border-t-indigo-600">
 <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-6">
@@ -360,7 +364,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Akıllı Hatırlatıcılar</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Çalışma alışkanlıklarınızı analiz eden akıllı bildirimler sayesinde disiplininizi asla kaybetmeyin.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Detayları Gör <span class="text-lg" style="">→</span></a>
 </div>
 <div class="min-w-[300px] md:min-w-[350px] rounded-2xl p-8 card-shadow border border-gray-100 flex flex-col h-full card-gradient card-hover border-t-4 border-t-indigo-600">
 <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center text-pink-600 mb-6">
@@ -368,7 +372,7 @@
 </div>
 <h3 class="text-xl font-bold text-gray-900 mb-3" style="">Topluluk Desteği</h3>
 <p class="text-gray-600 mb-6 flex-grow" style="">Diğer öğrencilerle notlarınızı paylaşın, birlikte çalışma grupları kurun ve motivasyonunuzu yüksek tutun.</p>
-<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('welcome_options') }}" style="">Topluluğa Katıl <span class="text-lg" style="">→</span></a>
+<a class="text-indigo-600 font-semibold flex items-center gap-1 transition-all" href="{{ url_for('index') }}" style="">Topluluğa Katıl <span class="text-lg" style="">→</span></a>
 </div></div></div>
 </section>
 <!-- END: Features Section -->
@@ -415,7 +419,7 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
 <!-- Brand Info -->
-<div>
+<div id="hakkimizda" tabindex="-1">
 <div class="flex items-center gap-2 mb-6">
 <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
 <span class="text-white font-bold" style="">R</span>
@@ -444,11 +448,10 @@
 <li class="" style=""><a class="hover:text-indigo-600 transition" href="{{ url_for('privacy') }}" style="">Gizlilik Politikası</a></li>
 <li class="" style=""><a class="hover:text-indigo-600 transition" href="{{ url_for('terms') }}" style="">Kullanım Şartları</a></li>
 <li class="" style=""><a class="hover:text-indigo-600 transition" href="{{ url_for('support') }}" style="">Destek Merkezi</a></li>
-<li class="" style=""><a class="hover:text-indigo-600 transition" href="{{ url_for('research') }}" style="">Araştırmalarımız</a></li>
 </ul>
 </div>
 <!-- Contact Card -->
-<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<div id="iletisim" tabindex="-1" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
 <h4 class="font-bold text-gray-900 mb-4" style="">İletişim</h4>
 <div class="flex items-center gap-3 mb-3">
   <div class="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600">
@@ -485,8 +488,8 @@
 </div>
 <!-- Bottom Footer -->
 <div class="pt-8 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
-<p class="text-xs text-gray-400" style="">© 2024 ReviseMe. Tüm Hakları Saklıdır. Precision Measure for High Performance.</p>
-<p class="text-xs text-gray-400 flex items-center gap-1" style="">MADE WITH <span class="text-red-400" style="">❤</span> IN PRECISION</p>
+<p class="text-xs text-gray-400" style="">© 2024 ReviseMe. Tüm Hakları Saklıdır.</p>
+<p class="text-xs text-gray-400 flex items-center gap-1" style="">Sevgiyle <span class="text-red-400" style="">❤</span> hazırlandı</p>
 </div>
 </div>
 </footer>

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Listening - ReviseMe{% endblock %}
+{% block title %}Dinleme - ReviseMe{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
     <div class="row">
         <div class="col-12">
-            <h2 class="mb-4">English Listening Practice</h2>
-            <p class="mb-4">Watch two new English listening videos every day. Mark as watched to get new ones!</p>
+            <h2 class="mb-4">İngilizce Dinleme Alıştırması</h2>
+            <p class="mb-4">Her gün iki İngilizce video izle. Yeni videolar için izlediklerini işaretle.</p>
             <div id="listening-videos" class="row"></div>
         </div>
     </div>
@@ -61,7 +61,7 @@ function renderVideos() {
                     <div class="ratio ratio-16x9 mb-3">
                         <iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe>
                     </div>
-                    <button class="btn btn-success mark-watched" data-id="${id}"><i class="fas fa-check"></i> Watched</button>
+                    <button class="btn btn-success mark-watched" data-id="${id}"><i class="fas fa-check"></i> İzledim</button>
                 </div>
             </div>
         `;

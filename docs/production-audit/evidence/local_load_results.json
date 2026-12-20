@@ -1,0 +1,83 @@
+{
+  "environment": "local threaded Werkzeug + temporary SQLite + synthetic accounts/data",
+  "providers": "mock/unused; external network disabled by test bootstrap",
+  "paths": [
+    "/api/dashboard",
+    "/api/categories",
+    "/progress",
+    "/progress_report"
+  ],
+  "profiles": [
+    {
+      "workers": 1,
+      "requests": 10,
+      "duration_seconds": 0.135,
+      "requests_per_second": 74.33,
+      "p50_ms": 5.32,
+      "p95_ms": 49.02,
+      "p99_ms": 49.02,
+      "http_errors": 0,
+      "status_counts": {
+        "200": 10
+      }
+    },
+    {
+      "workers": 4,
+      "requests": 40,
+      "duration_seconds": 0.223,
+      "requests_per_second": 179.5,
+      "p50_ms": 18.85,
+      "p95_ms": 41.18,
+      "p99_ms": 46.66,
+      "http_errors": 0,
+      "status_counts": {
+        "200": 40
+      }
+    },
+    {
+      "workers": 8,
+      "requests": 80,
+      "duration_seconds": 0.417,
+      "requests_per_second": 191.62,
+      "p50_ms": 28.74,
+      "p95_ms": 91.85,
+      "p99_ms": 108.62,
+      "http_errors": 0,
+      "status_counts": {
+        "200": 80
+      }
+    },
+    {
+      "workers": 16,
+      "requests": 160,
+      "duration_seconds": 0.93,
+      "requests_per_second": 171.99,
+      "p50_ms": 59.49,
+      "p95_ms": 221.43,
+      "p99_ms": 255.08,
+      "http_errors": 0,
+      "status_counts": {
+        "200": 160
+      }
+    },
+    {
+      "workers": 32,
+      "requests": 320,
+      "duration_seconds": 1.876,
+      "requests_per_second": 170.58,
+      "p50_ms": 141.49,
+      "p95_ms": 353.42,
+      "p99_ms": 394.16,
+      "http_errors": 0,
+      "status_counts": {
+        "200": 320
+      }
+    }
+  ],
+  "soak": {
+    "duration_seconds": 20,
+    "requests": 2291,
+    "http_errors": 0,
+    "p95_ms": 24.68
+  }
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="light" lang="tr">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -108,6 +108,7 @@
 </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-background text-on-background">
 {% set active_page = 'index' %}
@@ -119,7 +120,7 @@
 <div class="flex items-center gap-4 flex-1">
 <div class="relative w-full max-w-md">
 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl" data-icon="search">search</span>
-<input class="w-full bg-slate-50 border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/20 placeholder:text-slate-400" placeholder="Search questions, topics or IDs..." type="text"/>
+<input class="w-full bg-slate-50 border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/20 placeholder:text-slate-400" placeholder="Soru, konu veya numara ara…" type="text" aria-label="Soru, konu veya numara ara…"/>
 </div>
 </div>
 <div class="flex items-center gap-4">
@@ -161,7 +162,7 @@
 <div class="flex-1 min-w-[200px]">
 <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">Konu</label>
 <div class="relative">
-<select name="topic" class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-primary/20 focus:border-primary">
+<select name="topic" class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-primary/20 focus:border-primary" aria-label="Konu">
 <option value="">Tüm Konular</option>
 {% for topic in all_topics %}
 <option value="{{ topic }}" {% if selected_topic == topic %}selected{% endif %}>{{ topic }}</option>
@@ -210,7 +211,7 @@
 <div class="bg-white rounded-2xl border border-gray-100 card-shadow overflow-hidden group hover:border-primary/30 transition-all duration-300 flex flex-col">
 <div class="relative h-44 bg-slate-100 overflow-hidden">
         {% if question.ImagePath %}
-            <img src="{{ url_for('static', filename=question.ImagePath) }}" class="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-500" />
+            <img src="{{ question_image_url(question) }}" alt="Soru görseli" class="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-500" />
         {% else %}
             <div class="absolute inset-0 bg-gradient-to-tr from-slate-100 to-slate-200"></div>
             <div class="w-full h-full flex items-center justify-center">

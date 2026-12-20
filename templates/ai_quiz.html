@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>AI Benzer Sorular Quiz - ReviseMe</title>
+<title>Benzer Sorular Testi - ReviseMe</title>
 <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
@@ -15,6 +15,7 @@
     .option-btn:not(.selected):hover { background-color: #F1EAFF; border-color: #6200EE; }
     .option-btn.selected { background-color: #6200EE; color: white; border-color: #6200EE; transform: scale(1.02); }
 </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-slate-800">
 
@@ -31,14 +32,14 @@
                 <span class="material-symbols-outlined text-5xl">auto_awesome</span>
             </div>
             <div>
-                <h1 class="text-3xl font-black text-slate-900 mb-4">AI Benzer Sorular Quiz</h1>
+                <h1 class="text-3xl font-black text-slate-900 mb-4">Benzer Sorular Testi</h1>
                 <p class="text-slate-500 max-w-lg mx-auto leading-relaxed">
                     Sistemimiz son performansını analiz ediyor ve sana özel özgün matematik soruları hazırlıyor. 
                     Çözemediğin konularda kolaydan zora, başarılı olduğun konularda ise seni zorlayacak yeni nesil sorular seni bekliyor.
                 </p>
             </div>
             <button id="start-quiz-btn" class="px-10 py-4 bg-[#6200EE] text-white rounded-2xl font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-purple-200">
-                Quiz'i Başlat
+                Testi Başlat
             </button>
         </div>
 
@@ -48,7 +49,7 @@
                 <div class="absolute inset-0 border-4 border-purple-100 rounded-full"></div>
                 <div class="absolute inset-0 border-4 border-[#6200EE] border-t-transparent rounded-full animate-spin"></div>
             </div>
-            <p class="text-lg font-bold text-slate-700 animate-pulse">AI Senin İçin Soruları Üretiyor...</p>
+            <p class="text-lg font-bold text-slate-700 animate-pulse">Yapay zekâ sorularını hazırlıyor...</p>
         </div>
 
         <!-- Quiz Interface -->
@@ -104,6 +105,7 @@
 </main>
 
 <script>
+    let attemptId;
     let quizData = [];
     let currentIdx = 0;
     let userAnswers = [];
@@ -129,6 +131,7 @@
             const data = await response.json();
             
             if (data.success) {
+                attemptId = data.attempt_id;
                 quizData = data.quiz;
                 loadingScreen.classList.add('hidden');
                 quizContainer.classList.remove('hidden');
@@ -142,6 +145,12 @@
             location.reload();
         }
     });
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    }
 
     function cleanLetter(answer) {
         if (!answer) return '';
@@ -170,7 +179,7 @@
 
             const btn = document.createElement('button');
             btn.className = 'option-btn flex items-center gap-4 p-5 rounded-2xl border-2 border-slate-100 text-left font-bold w-full bg-white';
-            btn.innerHTML = `<span class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-white flex-shrink-0">${letters[i]}</span> <span class="text-slate-700 font-medium">${displayOpt}</span>`;
+            btn.innerHTML = `<span class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-white flex-shrink-0">${letters[i]}</span> <span class="text-slate-700 font-medium">${escapeHtml(displayOpt)}</span>`;
             btn.onclick = () => selectOption(btn, letters[i]);
             grid.appendChild(btn);
         });
@@ -196,16 +205,32 @@
         }
     };
 
-    function showResults() {
+    async function showResults() {
+        nextBtn.disabled = true;
+        const options = document.querySelectorAll('.option-btn');
+        options.forEach(btn => btn.disabled = true);
+        let score;
+        try {
+            const response = await fetch('/api/quiz/' + attemptId + '/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({answers: userAnswers})
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error);
+            score = data.score;
+            quizData = quizData.map((q, i) => ({...q, ...data.results[i]}));
+        } catch (error) {
+            nextBtn.disabled = false;
+            options.forEach(btn => btn.disabled = false);
+            alert('Quiz sonucu alınamadı. Lütfen tekrar deneyin.');
+            return;
+        }
         quizContainer.classList.add('hidden');
         resultScreen.classList.remove('hidden');
-
-        let score = 0;
-        quizData.forEach((q, i) => {
-            const userAns = cleanLetter(userAnswers[i]);
-            const correctAns = cleanLetter(q.correct_answer);
-            if (userAns === correctAns) score++;
-        });
 
         document.getElementById('score-text').textContent = `Skor: ${score} / ${quizData.length}`;
         
@@ -256,24 +281,24 @@
                     </div>
                     <div class="space-y-4 flex-1">
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-black uppercase tracking-widest text-[#6200EE] bg-purple-50 px-2.5 py-1 rounded-lg">${q.topic}</span>
-                            <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">${q.difficulty}</span>
+                            <span class="text-[10px] font-black uppercase tracking-widest text-[#6200EE] bg-purple-50 px-2.5 py-1 rounded-lg">${escapeHtml(q.topic)}</span>
+                            <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">${escapeHtml(q.difficulty)}</span>
                         </div>
-                        <p class="font-bold text-slate-800 leading-relaxed">${q.question}</p>
+                        <p class="font-bold text-slate-800 leading-relaxed">${escapeHtml(q.question)}</p>
                         
                         <div class="space-y-2 border-t border-slate-100/50 pt-3">
                             <div class="flex items-center gap-2 text-sm ${isCorrect ? 'text-emerald-600' : 'text-rose-600'} font-bold">
                                 <span class="material-symbols-outlined text-[18px]">${isCorrect ? 'check_circle' : 'cancel'}</span>
                                 <span>Senin Cevabın:</span>
                                 <span class="px-2 py-0.5 rounded-md ${isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${userAns}</span>
-                                <span class="font-medium text-slate-600">${userAnsText}</span>
+                                <span class="font-medium text-slate-600">${escapeHtml(userAnsText)}</span>
                             </div>
                             ${!isCorrect ? `
                             <div class="flex items-center gap-2 text-sm text-emerald-600 font-bold">
                                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
                                 <span>Doğru Cevap:</span>
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">${correctAns}</span>
-                                <span class="font-medium text-slate-600">${correctAnsText}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">${escapeHtml(correctAns)}</span>
+                                <span class="font-medium text-slate-600">${escapeHtml(correctAnsText)}</span>
                             </div>
                             ` : ''}
                         </div>
@@ -283,7 +308,7 @@
                             <p class="text-[10px] font-black uppercase tracking-widest text-[#6200EE] mb-1.5 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[14px]">auto_awesome</span> Çözüm Açıklaması
                             </p>
-                            <p class="text-xs text-slate-600 leading-relaxed font-medium">${q.explanation}</p>
+                            <p class="text-xs text-slate-600 leading-relaxed font-medium">${escapeHtml(q.explanation)}</p>
                         </div>
                         ` : ''}
                     </div>

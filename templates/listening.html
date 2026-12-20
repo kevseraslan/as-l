@@ -1,6 +1,6 @@
 {% extends "hedefleyici.html" %}
 
-{% block title %}Listening{% endblock %}
+{% block title %}Dinleme{% endblock %}
 
 {% block styles %}
 {{ super() }}
@@ -173,7 +173,7 @@
 <div class="container-fluid p-0">
     <div class="row">
         <div class="col-12">
-            <h1 style="color:#232323; text-shadow:0 0 15px #fff, 0 0 20px #fff;" class="mb-2"><i class="fas fa-headphones" style="margin-right: 12px;"></i>Listening</h1>
+            <h1 style="color:#232323; text-shadow:0 0 15px #fff, 0 0 20px #fff;" class="mb-2"><i class="fas fa-headphones" style="margin-right: 12px;"></i>Dinleme</h1>
             <p class="mb-4">Her gün 2 yeni video! İzlediklerini işaretle, İngilizceni geliştir.</p>
             <div class="card shadow-sm border-0">
                 <div class="card-body">
@@ -183,9 +183,9 @@
                             <div class="card h-100">
                                 <div class="card-body">
                                     <div class="ratio ratio-16x9 mb-3">
-                                        <iframe src="https://www.youtube.com/embed/{{ vid }}" allowfullscreen></iframe>
+                                        <iframe title="İngilizce dinleme videosu {{ loop.index }}" src="https://www.youtube.com/embed/{{ vid }}" allowfullscreen></iframe>
                                     </div>
-                                    <button class="btn btn-success mark-watched" data-id="{{ vid }}">İzledim</button>
+                                    <button class="btn btn-success mark-watched bg-purple-700 text-white rounded p-2" data-id="{{ vid }}">İzledim</button>
                                 </div>
                             </div>
                         </div>
@@ -196,10 +196,7 @@
         </div>
     </div>
 </div>
-{% endblock %}
 
-{% block scripts %}
-{{ super() }}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.mark-watched').forEach(function(btn) {
@@ -209,6 +206,7 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
+                            'X-CSRFToken': {{ csrf_token()|tojson }},
                         },
                     body: JSON.stringify({ video_id: videoId })
                     })

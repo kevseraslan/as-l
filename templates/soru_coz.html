@@ -108,6 +108,7 @@
   /* ── Error ── */
   #error-area { display: none; }
 </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-[#151c27] font-body">
 
@@ -125,7 +126,7 @@
         <span class="material-symbols-outlined text-[#6200EE] text-3xl">psychology</span>
       </div>
       <h1 class="text-3xl font-black text-[#22005d] mb-2">Soru Çöz</h1>
-      <p class="text-slate-500 text-sm">Sorunun fotoğrafını yükle — AI saniyeler içinde analiz edip çözsün.</p>
+      <p class="text-slate-500 text-sm">Sorunun fotoğrafını yükle — yapay zekâ saniyeler içinde analiz edip çözsün.</p>
     </div>
 
     <!-- Upload Card -->
@@ -134,7 +135,7 @@
       <form id="solve-form" enctype="multipart/form-data">
         <!-- Drop Zone -->
         <div class="drop-zone" id="drop-zone">
-          <input type="file" name="image" id="image-input" accept="image/*" />
+          <input type="file" name="image" id="image-input" accept="image/*" aria-label="Soru görseli" />
           <span class="material-symbols-outlined text-5xl text-purple-300 mb-3 block">cloud_upload</span>
           <p class="font-bold text-slate-700 text-base">Görseli buraya sürükle veya tıkla</p>
           <p class="text-slate-400 text-sm mt-1">PNG, JPG, WEBP · Maks. 10 MB</p>
@@ -168,7 +169,7 @@
     <!-- Loading -->
     <div id="loading-area" class="bg-white rounded-3xl shadow-[0_15px_40px_rgba(98,0,238,0.08)] border border-purple-50 p-10 text-center mb-6">
       <div class="ai-loader mx-auto mb-5">🧠</div>
-      <p class="font-bold text-[#22005d] text-lg mb-4">AI soruyu okuyor ve çözüyor…</p>
+      <p class="font-bold text-[#22005d] text-lg mb-4">Yapay zekâ soruyu okuyor ve çözüyor…</p>
       <div class="space-y-2 text-left max-w-xs mx-auto">
         <div class="loading-step flex items-center gap-2 text-slate-500 text-sm">
           <span class="material-symbols-outlined text-[#6200EE] text-base">visibility</span> Görsel analiz ediliyor…

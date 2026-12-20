@@ -1,0 +1,76 @@
+{
+  "scope": "authenticated dashboard route only; widths 320 and 1920; Chromium/Firefox/WebKit",
+  "prior_30_checks_repeated": false,
+  "mock_ai_only": true,
+  "provider_api_calls": 0,
+  "checks": 6,
+  "passed": 6,
+  "results": [
+    {
+      "engine": "chromium",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "viewport": 320,
+      "document": 320,
+      "body": 320,
+      "overflow": [],
+      "namedFocusables": 40
+    },
+    {
+      "engine": "chromium",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "viewport": 1920,
+      "document": 1920,
+      "body": 1920,
+      "overflow": [],
+      "namedFocusables": 40
+    },
+    {
+      "engine": "firefox",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "viewport": 320,
+      "document": 320,
+      "body": 320,
+      "overflow": [],
+      "namedFocusables": 40
+    },
+    {
+      "engine": "firefox",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "viewport": 1920,
+      "document": 1920,
+      "body": 1920,
+      "overflow": [],
+      "namedFocusables": 40
+    },
+    {
+      "engine": "webkit",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "viewport": 320,
+      "document": 320,
+      "body": 320,
+      "overflow": [],
+      "namedFocusables": 40
+    },
+    {
+      "engine": "webkit",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "viewport": 1920,
+      "document": 1920,
+      "body": 1920,
+      "overflow": [],
+      "namedFocusables": 40
+    }
+  ]
+}

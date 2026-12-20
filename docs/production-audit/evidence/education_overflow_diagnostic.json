@@ -1,0 +1,260 @@
+{
+  "scope": "synthetic authenticated education routes, viewport overflow only",
+  "checks": 12,
+  "passed": 9,
+  "provider_calls": 0,
+  "results": [
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/reminders",
+      "passed": false,
+      "overflow": [
+        {
+          "tag": "UL",
+          "cls": "dropdown-menu dropdown-menu-end",
+          "right": 338,
+          "left": 18
+        },
+        {
+          "tag": "LI",
+          "cls": "dropdown-header text-center fw-bold",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "px-3 py-2 text-info",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "DIV",
+          "cls": "fw-semibold",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "HR",
+          "cls": "dropdown-divider",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "text-center mb-1",
+          "right": 338,
+          "left": 58
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/progress",
+      "passed": false,
+      "overflow": [
+        {
+          "tag": "UL",
+          "cls": "dropdown-menu dropdown-menu-end",
+          "right": 338,
+          "left": 18
+        },
+        {
+          "tag": "LI",
+          "cls": "dropdown-header text-center fw-bold",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "px-3 py-2 text-info",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "DIV",
+          "cls": "fw-semibold",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "HR",
+          "cls": "dropdown-divider",
+          "right": 338,
+          "left": 58
+        },
+        {
+          "tag": "LI",
+          "cls": "text-center mb-1",
+          "right": 338,
+          "left": 58
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 768,
+      "status": 200,
+      "document": 932,
+      "body": 932,
+      "path": "/gorevlerim",
+      "passed": false,
+      "overflow": [
+        {
+          "tag": "DIV",
+          "cls": "flex items-center gap-6",
+          "right": 932,
+          "left": 425
+        },
+        {
+          "tag": "DIV",
+          "cls": "flex items-center gap-3",
+          "right": 932,
+          "left": 755
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "relative p-2 rounded-full hover:bg-gray-50 transition-all text-[#6200EE] border-b-2 border",
+          "right": 852,
+          "left": 755
+        },
+        {
+          "tag": "SPAN",
+          "cls": "material-symbols-outlined",
+          "right": 843,
+          "left": 764
+        },
+        {
+          "tag": "SPAN",
+          "cls": "absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full",
+          "right": 847,
+          "left": 838
+        },
+        {
+          "tag": "A",
+          "cls": "p-2 rounded-full hover:bg-gray-50 transition-all text-gray-500",
+          "right": 932,
+          "left": 865
+        },
+        {
+          "tag": "SPAN",
+          "cls": "material-symbols-outlined",
+          "right": 923,
+          "left": 874
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/favorites",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/favorites",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/favorites",
+      "passed": true
+    }
+  ]
+}

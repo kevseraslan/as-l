@@ -13,8 +13,8 @@
             theme: {
                 extend: {
                     colors: {
-                        "primary": "#6d23f9",
-                        "primary-dark": "#5a1cd6",
+                        "primary": "#087669",
+                        "primary-dark": "#075c53",
                     },
                     fontFamily: {
                         "sans": ["Outfit", "sans-serif"],
@@ -86,7 +86,7 @@
             transition: all 0.3s ease;
         }
         .input-pill:focus-within {
-            border-color: #6d23f9;
+            border-color: #087669;
             background: white;
             box-shadow: 0 10px 20px -5px rgba(109, 35, 249, 0.1);
         }
@@ -102,6 +102,14 @@
             .right-side { width: 100%; padding: 40px 20px; }
         }
     </style>
+<style>
+body{background:#faf9f4;color:#122d40;overflow-y:auto}
+.left-side{background:radial-gradient(circle at 20% 15%,#226e70,transparent 60%),#122d40}
+.left-side:before{background:none}
+input,select{min-width:0}
+form a{color:#076b62!important}
+:focus-visible{outline:3px solid #15837a;outline-offset:3px}
+</style><link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="min-h-screen">
 
@@ -181,19 +189,19 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">badge</span>
-                            <input name="name" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Adınız"/>
+                            <input name="name" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Adınız" aria-label="Adınız"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">person</span>
-                            <input name="surname" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Soyadınız"/>
+                            <input name="surname" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Soyadınız" aria-label="Soyadınız"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">alternate_email</span>
-                            <input name="username" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Kullanıcı Adı"/>
+                            <input name="username" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Kullanıcı Adı" aria-label="Kullanıcı Adı"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">calendar_month</span>
-                            <input name="year_of_birth" type="number" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Doğum Yılı"/>
+                            <input name="year_of_birth" type="number" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Doğum Yılı" aria-label="Doğum Yılı"/>
                         </div>
                     </div>
                 </div>
@@ -206,11 +214,11 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div class="md:col-span-2 input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">mail</span>
-                            <input name="email" type="email" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="E-posta Adresiniz"/>
+                            <input name="email" type="email" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="E-posta Adresiniz" aria-label="E-posta Adresiniz"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">school</span>
-                            <select name="class_level" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer">
+                            <select name="class_level" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer" aria-label="Sınıf düzeyi">
                                 <option value="">Sınıf Düzeyi</option>
                                 <option value="9">9. Sınıf</option>
                                 <option value="10">10. Sınıf</option>
@@ -221,7 +229,7 @@
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">category</span>
-                            <select name="area" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer">
+                            <select name="area" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer" aria-label="Alan">
                                 <option value="">Lise Alanı</option>
                                 <option value="sayisal">Sayısal</option>
                                 <option value="sozel">Sözel</option>
@@ -231,7 +239,7 @@
                         </div>
                         <div class="md:col-span-2 input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">target</span>
-                            <input name="aim" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Kariyer / Üniversite Hedefiniz"/>
+                            <input name="aim" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Kariyer / Üniversite Hedefiniz" aria-label="Kariyer / Üniversite Hedefiniz"/>
                         </div>
                     </div>
                 </div>
@@ -244,7 +252,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">security</span>
-                            <select name="security_question" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer">
+                            <select name="security_question" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 focus:ring-0 appearance-none cursor-pointer" aria-label="Güvenlik sorusu">
                                 <option value="">Güvenlik Sorusu</option>
                                 <option value="ilk_okul">İlk okulunuzun adı?</option>
                                 <option value="anne_kizlik">Anne kızlık soyadı?</option>
@@ -254,15 +262,15 @@
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">key</span>
-                            <input name="security_answer" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Güvenlik Cevabı"/>
+                            <input name="security_answer" type="text" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Güvenlik Cevabı" aria-label="Güvenlik Cevabı"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">lock</span>
-                            <input id="password" name="password" type="password" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Şifre"/>
+                            <input id="password" name="password" type="password" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Şifre" aria-label="Şifre"/>
                         </div>
                         <div class="input-pill flex items-center px-4">
                             <span class="material-symbols-outlined text-slate-300 ml-2">lock_clock</span>
-                            <input id="confirm_password" name="confirm_password" type="password" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Şifre Tekrar"/>
+                            <input id="confirm_password" name="confirm_password" type="password" required class="w-full bg-transparent border-none py-4 px-4 text-sm font-bold text-slate-700 placeholder-slate-400 focus:ring-0" placeholder="Şifre Tekrar" aria-label="Şifre Tekrar"/>
                         </div>
                     </div>
                 </div>
@@ -272,7 +280,7 @@
                     <label class="flex items-start gap-4 cursor-pointer group">
                         <input name="terms" type="checkbox" required class="mt-1 w-5 h-5 rounded-md border-slate-200 text-primary focus:ring-primary/20 cursor-pointer transition-all"/>
                         <span class="text-[13px] font-medium text-slate-500 leading-relaxed group-hover:text-slate-800 transition-colors">
-                            Bana özel analizleri kabul ediyor, <a href="#" class="text-primary font-black hover:underline">Kullanım Şartları</a>'nı onaylıyorum.
+                            Bana özel analizleri kabul ediyor, <a href="{{ url_for('terms') }}" target="_blank" rel="noopener noreferrer" class="text-primary font-black hover:underline">Kullanım Şartları</a>'nı onaylıyorum.
                         </span>
                     </label>
 
@@ -301,8 +309,11 @@
                 confirmPassword.setCustomValidity('');
             }
         }
+        password.addEventListener('input', validatePassword);
         password.addEventListener('change', validatePassword);
-        confirmPassword.addEventListener('keyup', validatePassword);
+        confirmPassword.addEventListener('input', validatePassword);
+        confirmPassword.addEventListener('change', validatePassword);
+        validatePassword();
     });
 </script>
 

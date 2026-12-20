@@ -1,0 +1,14 @@
+ 1366 1366
+notifications 1366 1366
+hedefleyici 1366 1366
+gorevlerim 1366 1366
+add_question 1366 1366
+24:59 24:57
+timer 1366 1366
+ 390 390
+notifications 390 390
+hedefleyici 390 390
+gorevlerim 390 390
+add_question 390 390
+24:59 24:57
+timer 390 390

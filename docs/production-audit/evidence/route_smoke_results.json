@@ -1,0 +1,704 @@
+{
+  "scope": "request-level smoke only; synthetic owner + temporary SQLite; no provider",
+  "network": "test bootstrap blocks non-loopback DNS and TCP",
+  "operations": 98,
+  "status_counts": {
+    "200": 31,
+    "302": 26,
+    "400": 4,
+    "401": 32,
+    "404": 4
+  },
+  "server_error_count": 0,
+  "blocked_external_count": 1,
+  "results": [
+    {
+      "method": "GET",
+      "path": "/welcome",
+      "endpoint": "welcome",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/csrf-token",
+      "endpoint": "api_csrf_token",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/private/question-images/1/smoke-placeholder",
+      "endpoint": "serve_private_question_image",
+      "status": 404,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/private/shorts-images/1/smoke-placeholder",
+      "endpoint": "serve_private_short_image",
+      "status": 404,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/check_session",
+      "endpoint": "check_session",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "endpoint": "api_notifications",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/today_questions",
+      "endpoint": "api_today_questions",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/shorts/videos",
+      "endpoint": "get_ai_shorts_videos",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/shorts/clear",
+      "endpoint": "clear_ai_shorts",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/generate_shorts",
+      "endpoint": "api_generate_shorts",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/generate",
+      "endpoint": "generate_ai_question",
+      "status": 400,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/shorts/upload",
+      "endpoint": "upload_ai_short_question",
+      "status": 400,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/shorts/smoke-placeholder/action",
+      "endpoint": "update_ai_short_action",
+      "status": 404,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/logo.png",
+      "endpoint": "logo_image",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/privacy",
+      "endpoint": "privacy",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/terms",
+      "endpoint": "terms",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/support",
+      "endpoint": "support",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/research",
+      "endpoint": "research",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/notifications",
+      "endpoint": "notifications",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/mark_notification_read/1",
+      "endpoint": "mark_notification_read",
+      "status": 404,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/today_questions",
+      "endpoint": "today_questions",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/past_questions",
+      "endpoint": "past_questions",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/reminders",
+      "endpoint": "reminders",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/set_reminder/1",
+      "endpoint": "set_reminder",
+      "status": 400,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "endpoint": "index",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/register",
+      "endpoint": "register",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/register",
+      "endpoint": "register",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/social_login",
+      "endpoint": "api_social_login",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/login",
+      "endpoint": "login",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/login",
+      "endpoint": "login",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/welcome_options",
+      "endpoint": "welcome_options",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/welcome_after_login",
+      "endpoint": "welcome_after_login",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/hedefleyici",
+      "endpoint": "hedefleyici",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/kitaplarim",
+      "endpoint": "kitaplarim",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/gorevlerim",
+      "endpoint": "gorevlerim",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/timer",
+      "endpoint": "timer",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/listening",
+      "endpoint": "listening",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/mark_listening_watched",
+      "endpoint": "mark_listening_watched",
+      "status": 400,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/profile",
+      "endpoint": "profile",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/profile",
+      "endpoint": "profile",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/logout",
+      "endpoint": "logout",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/add_question",
+      "endpoint": "add_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/add_question",
+      "endpoint": "add_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/edit_question/1",
+      "endpoint": "edit_question",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/edit_question/1",
+      "endpoint": "edit_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/view_today_question/1",
+      "endpoint": "view_today_question",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/view_question/1",
+      "endpoint": "view_question",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard",
+      "endpoint": "api_dashboard",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/category_questions/1",
+      "endpoint": "api_category_questions",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/categories",
+      "endpoint": "api_categories",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/ai_quiz",
+      "endpoint": "ai_quiz_home",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/generate_ai_quiz",
+      "endpoint": "generate_ai_quiz",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/add_note/1",
+      "endpoint": "add_note",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/ai_shorts",
+      "endpoint": "ai_shorts",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/save_short_to_pool",
+      "endpoint": "save_short_to_pool",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/shorts_feed",
+      "endpoint": "shorts_feed",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/delete_question/1",
+      "endpoint": "delete_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/mark_completed/1",
+      "endpoint": "mark_completed",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "endpoint": "api_settings",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "endpoint": "api_settings",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/settings",
+      "endpoint": "settings",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/category/1",
+      "endpoint": "category_questions",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/favorites",
+      "endpoint": "favorites",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/toggle_favorite/1",
+      "endpoint": "toggle_favorite",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/get_reminders",
+      "endpoint": "get_reminders",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/delete_reminder/1",
+      "endpoint": "delete_reminder",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/forgot_password",
+      "endpoint": "forgot_password",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/forgot_password",
+      "endpoint": "forgot_password",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/save_pomodoro",
+      "endpoint": "save_pomodoro",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/login/google",
+      "endpoint": "login_google",
+      "status": null,
+      "server_error": false,
+      "blocked_external": true,
+      "exception": "RuntimeError"
+    },
+    {
+      "method": "GET",
+      "path": "/login/google/authorize",
+      "endpoint": "google_authorize",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/verify_security",
+      "endpoint": "verify_security",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/reset_password/smoke-placeholder",
+      "endpoint": "reset_password",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/reset_password/smoke-placeholder",
+      "endpoint": "reset_password",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/report",
+      "endpoint": "report",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/pomodoro_settings",
+      "endpoint": "pomodoro_settings",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/hide_question/1",
+      "endpoint": "hide_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/progress_report",
+      "endpoint": "progress_report",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/progress",
+      "endpoint": "progress",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/add_task",
+      "endpoint": "add_task",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/update_book_progress/1",
+      "endpoint": "update_book_progress",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/add_quote/1",
+      "endpoint": "add_quote",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/add_book",
+      "endpoint": "add_book",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/edit_task/1",
+      "endpoint": "edit_task",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/edit_task/1",
+      "endpoint": "edit_task",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/delete_task",
+      "endpoint": "delete_task",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/get_task/1",
+      "endpoint": "get_task",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/edit_task_modal",
+      "endpoint": "edit_task_modal",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/complete_task/1",
+      "endpoint": "complete_task",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/update_repeat_count/1",
+      "endpoint": "update_repeat_count",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/mark_failed/1",
+      "endpoint": "mark_failed",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/next_question/1",
+      "endpoint": "next_question",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/send-message",
+      "endpoint": "send_message",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/soru-coz",
+      "endpoint": "soru_coz",
+      "status": 302,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/solve-image",
+      "endpoint": "solve_image",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/save-solved-question",
+      "endpoint": "save_solved_question",
+      "status": 401,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/health/live",
+      "endpoint": "health.live",
+      "status": 200,
+      "server_error": false
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "endpoint": "health.ready",
+      "status": 200,
+      "server_error": false
+    }
+  ]
+}

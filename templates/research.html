@@ -1,19 +1,73 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>Araştırmalarımız - ReviseMe</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Araştırmalarımız | ReviseMe</title>
+  <style>
+    body { margin: 0; background: #f8fafc; color: #172033; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 58rem; margin: auto; padding: 1.5rem; }
+    a { color: #4338ca; }
+    .panel { background: white; padding: 1.25rem; border: 1px solid #dbe2ea; border-radius: .75rem; margin: 1rem 0; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th, td { padding: .6rem; border-bottom: 1px solid #dbe2ea; }
+    h1, h2 { line-height: 1.25; }
+    .chart-row { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(0, 3fr); gap: .5rem; margin: 1rem 0; align-items: start; }
+    .bar-line { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 4rem; gap: .4rem; align-items: center; font-size: .875rem; }
+    .bar-track { background: #e2e8f0; height: .8rem; border-radius: .25rem; overflow: hidden; }
+    .bar-fill { height: 100%; background: #4338ca; border-radius: .25rem; }
+    .bar-fill.later { background: #0f766e; }
+    @media (max-width: 30rem) { .chart-row { grid-template-columns: 1fr; } }
+  </style>
 </head>
-<body class="bg-gray-50 text-slate-900 font-sans antialiased">
-  <div class="max-w-4xl mx-auto px-4 py-10">
-    <a class="text-indigo-600 hover:underline text-sm" href="{{ url_for('welcome') }}">← Ana sayfaya dön</a>
-    <h1 class="text-3xl font-extrabold mt-4">Araştırmalarımız</h1>
-    <p class="text-gray-600 mt-4 leading-relaxed">
-      Bu bölüm şimdilik taslak. ReviseMe’nin kullandığı aralıklı tekrar ve aktif hatırlama yaklaşımları hakkında güncellemeleri burada paylaşacağız.
-    </p>
-  </div>
+<body>
+  <main>
+    <a href="{{ url_for('welcome') }}">← Ana sayfaya dön</a>
+    <h1>Araştırmalarımız</h1>
+    <section class="panel">
+      <h2>Eğitimde büyük dil modellerinin performansı</h2>
+      <p>Matematik, fizik ve kimyadan 300 çoktan seçmeli soru üzerinde üç modelin yanıtları karşılaştırıldı. Her derste 50 TYT ve 50 AYT sorusu kullanıldı. İki çıktı token sınırı değerlendirildi.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>300 soru üzerinden doğruluk</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">4096</th><th scope="col">16384</th></tr></thead>
+          <tbody>
+            {% for model in summary.models %}
+            <tr>
+              <th scope="row">{{ model.name }}</th>
+              {% for correct in [model.correct_4096, model.correct_16384] %}
+              <td>%{{ ('%.1f'|format(100 * correct / summary.question_count))|replace('.', ',') }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <figure aria-labelledby="accuracy-chart-title">
+        <figcaption id="accuracy-chart-title">Çıktı sınırına göre doğruluk karşılaştırması</figcaption>
+        {% for model in summary.models %}
+        <div class="chart-row">
+          <strong>{{ model.name }}</strong>
+          <div>
+            {% for limit, correct in [(4096, model.correct_4096), (16384, model.correct_16384)] %}
+            {% set percent = 100 * correct / summary.question_count %}
+            <div class="bar-line">
+              <span>{{ limit }}</span>
+              <div class="bar-track" aria-hidden="true"><div class="bar-fill{% if limit == 16384 %} later{% endif %}" style="width: {{ percent }}%"></div></div>
+              <span>%{{ ('%.1f'|format(percent))|replace('.', ',') }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </figure>
+      <p>Doğruluk, doğru yanıt sayısının 300 soruya oranıdır. Değerlendirilemeyen yanıtlar paydada kalır. Sonuçlar bu veri seti ve deney koşullarıyla sınırlıdır. Cevap anahtarlarının tümü bağımsız uzmanlarca doğrulanmış değildir.</p>
+    </section>
+    <section class="panel">
+      <h2>Akıllı öğrenme ve tekrar</h2>
+      <p>ReviseMe, soruları derslere göre kaydetmeyi, tekrar planlamayı ve ilerlemeyi izlemeyi amaçlar. Yapay zekâ tarafından üretilen çözümler hata içerebilir. Öğrencilerin çözümü ve cevap anahtarını kontrol etmesi önerilir.</p>
+    </section>
+  </main>
 </body>
 </html>
-

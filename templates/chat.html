@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="light" lang="tr">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>EduAI Chat - ReviseMe</title>
+<title>Yapay Zekâ Sohbeti - ReviseMe</title>
 <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
@@ -45,6 +45,7 @@
     </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-slate-800 antialiased h-screen overflow-hidden flex flex-col md:flex-row">
 
@@ -125,7 +126,7 @@
                     <button type="button" class="p-3 text-slate-400 hover:text-[#6200EE] hover:bg-purple-50 transition-colors rounded-2xl shrink-0">
                         <span class="material-symbols-outlined">attach_file</span>
                     </button>
-                    <textarea id="message-input" required class="flex-1 bg-transparent border-none focus:ring-0 py-3.5 px-2 resize-none text-sm font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-medium min-h-[52px] max-h-40 outline-none" placeholder="EduAI'ye Kimya, Biyoloji veya herhangi bir ders hakkında soru sor..." rows="1" oninput="this.style.height = '';this.style.height = Math.min(this.scrollHeight, 160) + 'px'"></textarea>
+                    <textarea id="message-input" required class="flex-1 bg-transparent border-none focus:ring-0 py-3.5 px-2 resize-none text-sm font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-medium min-h-[52px] max-h-40 outline-none" placeholder="EduAI'ye Kimya, Biyoloji veya herhangi bir ders hakkında soru sor..." rows="1" oninput="this.style.height = '';this.style.height = Math.min(this.scrollHeight, 160) + 'px'" aria-label="EduAI'ye Kimya, Biyoloji veya herhangi bir ders hakkında soru sor..."></textarea>
                     
                     <div class="flex gap-1 pb-1 shrink-0">
                         <button type="button" class="hidden sm:block p-3 text-slate-400 hover:text-[#6200EE] hover:bg-purple-50 transition-colors rounded-2xl">

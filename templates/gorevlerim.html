@@ -8,7 +8,7 @@
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="/static/js/jquery-3.6.0.min.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
 <script id="tailwind-config">
       tailwind.config = {
@@ -118,6 +118,7 @@
     </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-background font-body-md text-on-background min-h-screen">
 
@@ -127,25 +128,26 @@
 <div class="custom-modal" id="addTaskDialog">
     <div class="flex justify-between items-center mb-4 border-b pb-2">
         <h3 class="text-lg font-bold text-[#6200EE]">Yeni Görev Ekle</h3>
-        <button onclick="closeModal('addTaskDialog')" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        <button type="button" onclick="closeModal('addTaskDialog')" class="text-gray-400 hover:text-red-500" aria-label="Görev ekleme penceresini kapat"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <form action="{{ url_for('add_task') }}" method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Başlık</label>
-            <input type="text" name="title" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm">
+            <input type="text" name="title" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Başlık">
         </div>
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Açıklama</label>
-            <textarea name="description" class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm"></textarea>
+            <textarea name="description" class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Açıklama"></textarea>
         </div>
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Son Tarih</label>
-            <input type="datetime-local" id="due_date" name="due_date" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm">
+            <input type="datetime-local" id="due_date" name="due_date" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Son Tarih">
         </div>
         <div class="grid grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-semibold mb-1 text-gray-700">Öncelik</label>
-                <select name="priority" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]">
+                <select name="priority" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]" aria-label="Öncelik">
                     <option value="Low">Düşük</option>
                     <option value="Medium" selected>Orta</option>
                     <option value="High">Yüksek</option>
@@ -153,7 +155,7 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold mb-1 text-gray-700">Kategori</label>
-                <select name="category" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]">
+                <select name="category" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]" aria-label="Kategori">
                     <option value="Work">İş</option>
                     <option value="Personal">Kişisel</option>
                     <option value="Study">Çalışma</option>
@@ -172,26 +174,27 @@
 <div class="custom-modal" id="editTaskDialog">
     <div class="flex justify-between items-center mb-4 border-b pb-2">
         <h3 class="text-lg font-bold text-[#6200EE]">Görevi Düzenle</h3>
-        <button onclick="closeModal('editTaskDialog')" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        <button type="button" onclick="closeModal('editTaskDialog')" class="text-gray-400 hover:text-red-500" aria-label="Görev düzenleme penceresini kapat"><i class="fas fa-times" aria-hidden="true"></i></button>
     </div>
     <form id="editTaskFormFrontend" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" id="editTaskId" name="task_id">
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Başlık</label>
-            <input type="text" id="editTitle" name="title" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm">
+            <input type="text" id="editTitle" name="title" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Başlık">
         </div>
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Açıklama</label>
-            <textarea id="editDescription" name="description" class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm"></textarea>
+            <textarea id="editDescription" name="description" class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Açıklama"></textarea>
         </div>
         <div>
             <label class="block text-sm font-semibold mb-1 text-gray-700">Son Tarih</label>
-            <input type="datetime-local" id="editDueDate" name="due_date" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm">
+            <input type="datetime-local" id="editDueDate" name="due_date" required class="w-full rounded-lg border-gray-300 shadow-sm focus:ring-[#6200EE] focus:border-[#6200EE] text-sm" aria-label="Son Tarih">
         </div>
         <div class="grid grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-semibold mb-1 text-gray-700">Öncelik</label>
-                <select id="editPriority" name="priority" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]">
+                <select id="editPriority" name="priority" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]" aria-label="Öncelik">
                     <option value="Low">Düşük</option>
                     <option value="Medium">Orta</option>
                     <option value="High">Yüksek</option>
@@ -199,7 +202,7 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold mb-1 text-gray-700">Kategori</label>
-                <select id="editCategory" name="category" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]">
+                <select id="editCategory" name="category" class="w-full rounded-lg border-gray-300 text-sm focus:ring-[#6200EE]" aria-label="Kategori">
                     <option value="Work">İş</option>
                     <option value="Personal">Kişisel</option>
                     <option value="Study">Çalışma</option>
@@ -218,23 +221,23 @@
 {% set active_page = 'today_questions' %}
 {% include 'components/sidebar_modern.html' %}
 
-<div class="md:ml-72 flex-1">
+<div class="md:ml-64 flex-1 min-w-0">
 <!-- TopAppBar Shell -->
-<header class="sticky top-0 z-30 flex items-center justify-between px-8 h-16 w-full bg-white/90 backdrop-blur-md dark:bg-slate-900/90 border-b border-gray-100 dark:border-gray-800 shadow-[0_15px_15px_-5px_rgba(98,0,238,0.04)] font-['Inter'] antialiased text-sm">
+<header class="sticky top-0 z-30 flex items-center justify-between px-2 sm:px-8 h-16 w-full bg-white/90 backdrop-blur-md dark:bg-slate-900/90 border-b border-gray-100 dark:border-gray-800 shadow-[0_15px_15px_-5px_rgba(98,0,238,0.04)] font-['Inter'] antialiased text-sm">
 <div class="flex items-center gap-4">
-<h2 class="text-xl font-extrabold tracking-tight text-[#6200EE] dark:text-white">Bildirimler / Planlarım</h2>
+<h2 class="text-xl font-extrabold tracking-tight text-[#6200EE] dark:text-white">Planlarım</h2>
 </div>
 <div class="flex items-center gap-6">
-<div class="hidden sm:flex items-center bg-gray-50 px-4 py-2 rounded-full border border-gray-100">
+<div class="hidden lg:flex items-center bg-gray-50 px-4 py-2 rounded-full border border-gray-100">
 <span class="material-symbols-outlined text-gray-400 text-sm" data-icon="search">search</span>
-<input class="bg-transparent border-none focus:ring-0 text-xs w-48 ml-2" placeholder="Görev veya konu ara..." type="text"/>
+<input class="bg-transparent border-none focus:ring-0 text-xs w-48 ml-2" id="taskSearch" placeholder="Görev veya konu ara..." type="text" aria-label="Görev veya konu ara..."/>
 </div>
 <div class="flex items-center gap-3">
-<button class="relative p-2 rounded-full hover:bg-gray-50 transition-all text-[#6200EE] border-b-2 border-[#6200EE] pb-1">
+<button aria-label="Bildirimler" onclick="location.href='/notifications'" class="relative p-2 rounded-full hover:bg-gray-50 transition-all text-[#6200EE] border-b-2 border-[#6200EE] pb-1">
 <span class="material-symbols-outlined" data-icon="notifications" data-weight="fill" style="font-variation-settings: 'FILL' 1;">notifications</span>
 <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
 </button>
-<a href="{{ url_for('profile') }}" class="p-2 rounded-full hover:bg-gray-50 transition-all text-gray-500">
+<a href="{{ url_for('settings') }}" class="p-2 rounded-full hover:bg-gray-50 transition-all text-gray-500">
 <span class="material-symbols-outlined" data-icon="settings">settings</span>
 </a>
 </div>
@@ -246,7 +249,7 @@
 {% set overdue_tasks = [] %}
 {% set today_tasks = [] %}
 {% for t in active_tasks %}
-    {% if t.DueDate < now %}
+    {% if t.DueDate and t.DueDate < now %}
         {% set _ = overdue_tasks.append(t) %}
     {% else %}
         {% set _ = today_tasks.append(t) %}
@@ -256,10 +259,12 @@
 {% set total = active_tasks|length + completed_tasks|length %}
 {% set percentage = ((completed_tasks|length / total) * 100)|int if total > 0 else 0 %}
 
-<!-- Summary Bento Row -->
+<button type="button" id="newTask" class="bg-[#6200EE] text-white rounded-xl px-4 py-2 mb-4" onclick="openModal('addTaskDialog')">Yeni Görev Ekle</button>
+{% if completed_tasks %}<details><summary>Tamamlanan görevler ({{ completed_tasks|length }})</summary>
+{% for item in completed_tasks %}<p data-task>{{ item.Title }} · {{ item.Category }}</p>{% endfor %}</details>{% endif %}
 <section class="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-section-gap">
 <div class="md:col-span-8 flex flex-col justify-center">
-<h3 class="font-headline-lg text-headline-lg text-on-surface mb-2">Hoş geldin, {{ current_user.Username }}! 👋</h3>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-2">Hoş geldin, {{ current_user.UserName }}! 👋</h3>
 <p class="font-body-md text-body-md text-on-surface-variant max-w-lg">
                         Bugün odaklanman gereken <span class="font-bold text-[#6200EE]">{{ today_tasks|length }} aktif görevin</span> ve geçmişten sarkan <span class="font-bold text-error">{{ overdue_tasks|length }} kritik tekrarın/görevin</span> bulunuyor.
                     </p>
@@ -267,7 +272,7 @@
 <div class="md:col-span-4 grid grid-cols-2 gap-4">
 <div class="bg-white p-6 rounded-xl shadow-[0_15px_15px_-5px_rgba(98,0,238,0.04)] border border-gray-100 flex flex-col items-center justify-center text-center hover:shadow-lg transition-shadow">
 <span class="text-3xl font-black text-[#6200EE]">{{ today_tasks|length }}</span>
-<span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Bugünün</span>
+<span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Aktif</span>
 </div>
 <div class="bg-error-container/20 p-6 rounded-xl shadow-[0_15px_15px_-5px_rgba(186,26,26,0.04)] border border-error/10 flex flex-col items-center justify-center text-center hover:shadow-lg transition-shadow">
 <span class="text-3xl font-black text-error">{{ overdue_tasks|length }}</span>
@@ -290,7 +295,7 @@
 <div class="space-y-4">
 {% for task in today_tasks %}
 <!-- Task Item -->
-<div class="bg-white p-5 rounded-xl border border-gray-100 shadow-[0_15px_15px_-5px_rgba(98,0,238,0.04)] hover:shadow-md transition-all group flex flex-col gap-3">
+<div data-task class="bg-white p-5 rounded-xl border border-gray-100 shadow-[0_15px_15px_-5px_rgba(98,0,238,0.04)] hover:shadow-md transition-all group flex flex-col gap-3">
 <div class="flex items-start gap-4">
 <div class="w-12 h-12 rounded-lg bg-[#F8F5FF] flex items-center justify-center text-[#6200EE] shrink-0">
 <span class="material-symbols-outlined" data-icon="assignment">assignment</span>
@@ -298,7 +303,7 @@
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 mb-1">
 <span class="text-[11px] font-bold text-gray-400 uppercase tracking-tighter">{{ task.Category }} {% if task.Priority == 'High' %}• Yüksek Öncelik{% endif %}</span>
-<span class="px-2 py-0.5 rounded-full bg-tertiary/10 text-tertiary text-[10px] font-bold border border-tertiary/20">{{ task.DueDate.strftime('%d.%m %H:%M') }}</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary/10 text-tertiary text-[10px] font-bold border border-tertiary/20">{{ task.DueDate.strftime('%d.%m %H:%M') if task.DueDate else 'Tarihsiz' }}</span>
 </div>
 <h5 class="font-bold text-on-surface line-clamp-1 group-hover:text-[#6200EE] transition-colors">{{ task.Title }}</h5>
 <p class="text-xs text-on-surface-variant line-clamp-1 mt-1">{{ task.Description or 'Detay bulunmuyor.' }}</p>
@@ -338,7 +343,7 @@
 <div class="space-y-4 relative z-10">
 {% for task in overdue_tasks %}
 <!-- Overdue Item -->
-<div class="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-error/20 flex flex-col gap-3">
+<div data-task class="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-error/20 flex flex-col gap-3">
 <div class="flex items-center justify-between gap-4">
     <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-full bg-error/10 flex items-center justify-center text-error shrink-0">
@@ -350,8 +355,8 @@
         </div>
     </div>
     <div class="flex gap-1 shrink-0">
-        <button onclick="editTask({{ task.TaskId }})" class="p-2 text-gray-400 hover:text-blue-500 transition-colors rounded-lg"><i class="fas fa-edit"></i></button>
-        <button onclick="deleteTask({{ task.TaskId }})" class="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg"><i class="fas fa-trash"></i></button>
+        <button type="button" onclick="editTask({{ task.TaskId }})" class="p-2 text-gray-400 hover:text-blue-500 transition-colors rounded-lg" aria-label="Görevi düzenle"><i class="fas fa-edit" aria-hidden="true"></i></button>
+        <button type="button" onclick="deleteTask({{ task.TaskId }})" class="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg" aria-label="Görevi sil"><i class="fas fa-trash" aria-hidden="true"></i></button>
     </div>
 </div>
 <div class="flex justify-end">
@@ -366,7 +371,7 @@
 {% if overdue_tasks|length > 0 %}
 <div class="mt-6 flex items-center gap-2 p-3 bg-error text-white rounded-xl">
 <span class="material-symbols-outlined text-lg" data-icon="warning">warning</span>
-<p class="text-[11px] font-bold">Unutma Eğrisi (Forgetting Curve) etkisini azaltmak için gecikmiş görevlerinizi hemen tamamlayın!</p>
+<p class="text-[11px] font-bold">Unutma Eğrisi etkisini azaltmak için gecikmiş görevlerinizi hemen tamamlayın!</p>
 </div>
 {% endif %}
 </div>
@@ -410,13 +415,22 @@
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
+    document.getElementById('taskSearch').addEventListener('input', e => {
+        const query = e.target.value.trim().toLocaleLowerCase('tr');
+        document.querySelectorAll('[data-task]').forEach(row => {
+            row.style.display = row.textContent.toLocaleLowerCase('tr').includes(query) ? '' : 'none';
+        });
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') document.querySelectorAll('.custom-modal.active').forEach(el=>closeModal(el.id));
+    });
     function openModal(id) {
         document.getElementById('modalBackdrop').classList.add('active');
         document.getElementById(id).classList.add('active');
         if(id === 'addTaskDialog') {
             const now = new Date();
             now.setHours(now.getHours() + 1);
-            document.getElementById('due_date').value = now.toISOString().slice(0, 16);
+            document.getElementById('due_date').value = new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0, 16);
         }
     }
 
@@ -444,7 +458,7 @@
     }
 
     function completeTask(taskId) {
-        fetch(`/complete-task/${taskId}`, {
+        fetch(`/complete_task/${taskId}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

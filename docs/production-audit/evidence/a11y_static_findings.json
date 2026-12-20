@@ -1,0 +1,11 @@
+{
+  "templates_scanned": 64,
+  "interactive_counts": {
+    "templates": 64,
+    "controls": 112,
+    "images": 25,
+    "named_links_buttons": 0
+  },
+  "static_findings": [],
+  "note": "Static Jinja HTML lint only; not a WCAG conformance or screen-reader test."
+}

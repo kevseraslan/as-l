@@ -1,4 +1,12 @@
 <style id="global-dark-mode-overrides">
+    /* Icon ligatures should not expand layout when the remote icon font is unavailable. */
+    .material-symbols-outlined {
+        display: inline-block;
+        max-width: 1em;
+        overflow: hidden;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
     html.dark body {
         background-color: #0f172a !important;
         color: #f8fafc !important;
@@ -57,10 +65,10 @@
 </style>
 
 <!-- TopAppBar Modern -->
-<header class="sticky top-0 w-full z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm flex items-center justify-between px-6 md:px-8 h-16 shrink-0 transition-all duration-300">
+<header class="sticky top-0 w-full z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm flex items-center justify-between px-4 md:px-6 h-16 shrink-0 transition-all duration-300">
     <div class="flex items-center gap-2 md:gap-4">
         <!-- Sidebar Toggle UI -->
-        <button id="sidebar-toggle-btn" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition-colors active:scale-95 flex items-center justify-center -ml-2">
+        <button type="button" aria-label="Ana menü" id="sidebar-toggle-btn" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition-colors active:scale-95 flex items-center justify-center -ml-2">
             <span class="material-symbols-outlined">menu</span>
         </button>
         <!-- Page Title (Optional fallback block) -->
@@ -144,29 +152,33 @@ document.addEventListener('DOMContentLoaded', function() {
     updateModernClock();
 
     // Global Pomodoro Logic
+    const pmKey = 'pm_{{ current_user.UserId }}_';
     window.PomodoroManager = {
+        key: pmKey,
         pill: document.getElementById('global-timer-pill'),
         timeEl: document.getElementById('global-timer-time'),
         interval: null,
         
         getState: function() {
             return {
-                isRunning: localStorage.getItem('pm_isRunning') === 'true',
-                endTime: parseInt(localStorage.getItem('pm_endTime') || '0'),
-                timeLeftWhenPaused: parseInt(localStorage.getItem('pm_timeLeft') || '1500'), // default 25min (1500s)
-                totalTime: parseInt(localStorage.getItem('pm_totalTime') || '1500')
+                isRunning: localStorage.getItem(pmKey + 'isRunning') === 'true',
+                endTime: parseInt(localStorage.getItem(pmKey + 'endTime') || '0'),
+                timeLeftWhenPaused: parseInt(localStorage.getItem(pmKey + 'timeLeft') || '1500'), // default 25min (1500s)
+                totalTime: parseInt(localStorage.getItem(pmKey + 'totalTime') || '1500')
             };
         },
         
         saveState: function(state) {
-            localStorage.setItem('pm_isRunning', state.isRunning);
-            localStorage.setItem('pm_endTime', state.endTime);
-            localStorage.setItem('pm_timeLeft', state.timeLeftWhenPaused);
-            localStorage.setItem('pm_totalTime', state.totalTime);
+            localStorage.setItem(pmKey + 'isRunning', state.isRunning);
+            localStorage.setItem(pmKey + 'endTime', state.endTime);
+            localStorage.setItem(pmKey + 'timeLeft', state.timeLeftWhenPaused);
+            localStorage.setItem(pmKey + 'totalTime', state.totalTime);
         },
         
         start: function(customTimeLeft) {
             let state = this.getState();
+            if (state.isRunning) return;
+            if (state.timeLeftWhenPaused <= 0) state.timeLeftWhenPaused = state.totalTime;
             state.isRunning = true;
             if(customTimeLeft) {
                 state.timeLeftWhenPaused = customTimeLeft;
@@ -188,7 +200,8 @@ document.addEventListener('DOMContentLoaded', function() {
             this.tick();
         },
         
-        reset: function(totalSeconds) {
+        reset: function(totalSeconds, mode='work') {
+            localStorage.setItem(pmKey+'mode',mode);
             let state = this.getState();
             state.isRunning = false;
             state.timeLeftWhenPaused = totalSeconds;
@@ -197,21 +210,21 @@ document.addEventListener('DOMContentLoaded', function() {
             this.tick();
         },
         
-        saveSession: function(durationMinutes, type) {
+        saveSession: function(durationMinutes, type, eventId) {
             fetch('/save_pomodoro', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    'X-CSRF-Token': {{ csrf_token()|tojson }}
                 },
                 body: JSON.stringify({
-                    duration: durationMinutes,
+                    duration: durationMinutes, event_id: eventId,
                     type: type
                 })
             })
             .then(res => res.json())
-            .then(data => console.log("Pomodoro saved:", data))
-            .catch(err => console.error("Error saving pomodoro:", err));
+            .then(data => { if (!data.success) throw Error(); })
+            .catch(() => alert('Oturum kaydedilemedi. Bağlantınızı kontrol edin.'));
         },
         
         tick: function() {
@@ -221,20 +234,36 @@ document.addEventListener('DOMContentLoaded', function() {
             if (state.isRunning) {
                 remaining = Math.max(0, Math.ceil((state.endTime - Date.now()) / 1000));
                 if (remaining <= 0) {
-                    // Timer finished natively
-                    const finishedType = this.timeEl && this.timeEl.nextElementSibling && this.timeEl.nextElementSibling.textContent.includes('Mola') ? 'break' : 'pomodoro';
-                    const durationMins = Math.round(state.totalTime / 60);
-
-                    state.isRunning = false;
-                    state.timeLeftWhenPaused = 0;
-                    this.saveState(state);
-                    
-                    // Veritabanına kaydet
-                    if (finishedType === 'pomodoro') {
-                        this.saveSession(durationMins, 'pomodoro');
+                    const mode = localStorage.getItem(pmKey+'mode') || 'work';
+                    const cycle = Number(localStorage.getItem(pmKey+'cycle') || 1);
+                    const limit = Number(localStorage.getItem(pmKey+'pomodorosUntilLongBreak') || 4);
+                    const next = mode === 'work' ? (cycle >= limit ? 'longBreak' : 'shortBreak') : 'work';
+                    if (mode === 'work') {
+                        this.saveSession(Math.round(state.totalTime / 60), 'pomodoro', String(state.endTime));
+                    } else {
+                        localStorage.setItem(pmKey+'cycle',cycle % limit + 1);
                     }
-                    
-                    alert("Tebrikler! Oturumunuz bitti 🎉"); // Simple alert (ideally sound)
+                    localStorage.setItem(pmKey+'mode',next);
+                    state.isRunning = false;
+                    state.totalTime = Number(localStorage.getItem(pmKey+next) || {work:25,shortBreak:5,longBreak:15}[next])*60;
+                    state.timeLeftWhenPaused = remaining = state.totalTime;
+                    this.saveState(state);
+                    if (localStorage.getItem(pmKey+(next==='work'?'autoStartPomodoros':'autoStartBreaks'))==='true') {
+                        state.isRunning = true;
+                        state.endTime = Date.now()+remaining*1000;
+                        this.saveState(state);
+                    }
+                    if (localStorage.getItem(pmKey+'playSound')==='true' && window.AudioContext) {
+                        try {
+                            const audio = new AudioContext();
+                            const tone = audio.createOscillator();
+                            tone.connect(audio.destination);
+                            tone.onended = () => audio.close();
+                            tone.start();
+                            tone.stop(audio.currentTime+0.15);
+                        } catch (_) { /* Audio may be unavailable. */ }
+                    }
+                    if (localStorage.getItem(pmKey+'showNotifications')!=='false') alert("Oturumunuz bitti.");
                 }
             }
             
@@ -267,62 +296,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Start global manager
     window.PomodoroManager.init();
 
-    // Sidebar Toggle Logic
-    const sidebar = document.getElementById('modern-sidebar');
-    const toggleBtn = document.getElementById('sidebar-toggle-btn');
-    const closeMobileBtn = document.getElementById('sidebar-close-mobile');
-    const overlay = document.getElementById('sidebar-overlay');
-    
-    // Check saved state for desktop
-    if(window.innerWidth >= 768) {
-        const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
-        if (isCollapsed && sidebar) {
-            sidebar.classList.add('collapsed');
-            document.body.classList.add('sidebar-collapsed');
-        }
-    }
-    
-    function initSidebarToggle() {
-        if (!sidebar || !toggleBtn) return;
-        
-        toggleBtn.addEventListener('click', function() {
-            if(window.innerWidth < 768) {
-                // Mobile behavior: slide in from left, fixed position
-                if(sidebar.classList.contains('hidden')) {
-                    sidebar.classList.remove('hidden');
-                    sidebar.classList.add('fixed', 'left-0', 'top-0', 'h-full', 'z-50');
-                    overlay.classList.remove('hidden');
-                    setTimeout(() => overlay.classList.replace('opacity-0', 'opacity-100'), 10);
-                } else {
-                    closeMobileSidebar();
-                }
-            } else {
-                // Desktop behavior: collapse width
-                sidebar.classList.toggle('collapsed');
-                document.body.classList.toggle('sidebar-collapsed');
-                localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
-            }
-        });
-        
-        if(closeMobileBtn) {
-            closeMobileBtn.addEventListener('click', closeMobileSidebar);
-        }
-        if(overlay) {
-            overlay.addEventListener('click', closeMobileSidebar);
-        }
-    }
-    
-    function closeMobileSidebar() {
-        if(window.innerWidth < 768) {
-            overlay.classList.replace('opacity-100', 'opacity-0');
-            setTimeout(() => {
-                sidebar.classList.add('hidden');
-                sidebar.classList.remove('fixed', 'left-0', 'top-0', 'h-full', 'z-50');
-                overlay.classList.add('hidden');
-            }, 300);
-        }
-    }
 
-    initSidebarToggle();
 });
 </script>

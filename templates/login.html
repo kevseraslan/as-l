@@ -88,6 +88,7 @@
             .right-side { width: 100%; }
         }
     </style>
+
 </head>
 <body class="min-h-screen">
 
@@ -129,8 +130,8 @@
         <div class="w-full max-w-[400px]">
             
             <div class="text-center mb-12">
-                <h2 class="text-5xl font-medium text-slate-800 mb-4">Welcome</h2>
-                <p class="text-slate-400 font-medium">Log in to your account to continue</p>
+                <h2 class="text-5xl font-medium text-slate-800 mb-4">Hoş geldin</h2>
+                <p class="text-slate-400 font-medium">Devam etmek için giriş yap.</p>
             </div>
 
             <form method="POST" action="{{ url_for('login') }}" class="space-y-6">
@@ -144,7 +145,7 @@
                         </div>
                         <input name="username" type="text" required 
                                class="w-full bg-transparent border-none py-4 px-4 text-[15px] font-medium text-slate-700 placeholder-slate-400 focus:ring-0" 
-                               placeholder="username@email.com"/>
+                               placeholder="Kullanıcı adı" aria-label="Kullanıcı adı"/>
                     </div>
                 </div>
 
@@ -156,7 +157,7 @@
                         </div>
                         <input name="password" id="password" type="password" required 
                                class="w-full bg-transparent border-none py-4 px-4 text-[15px] font-medium text-slate-700 placeholder-slate-400 focus:ring-0" 
-                               placeholder="••••••••••••••••"/>
+                               placeholder="••••••••••••••••" aria-label="Şifre"/>
                     </div>
                     <div class="flex items-center justify-between mt-4 px-2">
                         <label class="flex items-center gap-2 cursor-pointer group">
@@ -183,7 +184,7 @@
                     </div>
 
                     <a href="{{ url_for('login_google') }}" class="flex items-center justify-center gap-3 w-full py-3.5 rounded-full border border-slate-200 hover:bg-slate-50 transition-all font-bold text-slate-600 text-sm">
-                        <img alt="Google" class="w-5 h-5" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCZbnJ8yOZ2d5nJaH3QRQsy8r7EmfZg6W_a3WcEDJMqooO9WdtYoqELxMb_LOsWmXKOKQoGc1qKbJ9TtwQAVYR7OYJ8BHarfvuCWO7BiSqv7kp815CfOnzwQGWIEE0Mt1rvNEXwF25bzVbLTSAzgcxp2_5TF6XqZq_7OVUbAn69pi8COlz3lIr8XVYHStEfgk_H5tBhg2ACbcVZKQOTxxkyPE9h6FRUadk3xxAZiI7CtD7KoLC6HX6kooy48a-wXNCoCl9ZmF-7Atk"/>
+                        
                         Google ile Giriş Yap
                     </a>
                 </div>
@@ -197,9 +198,6 @@
 
                 <!-- Social Icons -->
                 <div class="flex justify-center gap-8 mt-12 text-slate-400">
-                    <a href="#" class="hover:text-primary transition-colors"><span class="material-symbols-outlined">facebook</span></a>
-                    <a href="#" class="hover:text-primary transition-colors"><span class="material-symbols-outlined">share</span></a>
-                    <a href="#" class="hover:text-primary transition-colors"><span class="material-symbols-outlined text-lg">link</span></a>
                 </div>
             </form>
         </div>

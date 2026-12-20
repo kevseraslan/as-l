@@ -1,0 +1,548 @@
+{
+  "scope": "synthetic authenticated education routes, viewport overflow only",
+  "checks": 54,
+  "passed": 54,
+  "provider_calls": 0,
+  "results": [
+    {
+      "engine": "chromium",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/add_question",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/add_question",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/add_question",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/hedefleyici",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/hedefleyici",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/hedefleyici",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_quiz",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_quiz",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_quiz",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_shorts",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_shorts",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/ai_shorts",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/profile",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/profile",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/profile",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/add_question",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/add_question",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/add_question",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/hedefleyici",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/hedefleyici",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/hedefleyici",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_quiz",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_quiz",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_quiz",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_shorts",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_shorts",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/ai_shorts",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/profile",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/profile",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/profile",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/add_question",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/add_question",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/add_question",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/add_question",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/hedefleyici",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/hedefleyici",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/hedefleyici",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/hedefleyici",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_quiz",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_quiz",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_quiz",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_quiz",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_shorts",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_shorts",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/ai_shorts",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/ai_shorts",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/profile",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/profile",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/profile",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/profile",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/profile",
+      "passed": true
+    }
+  ]
+}

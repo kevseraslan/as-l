@@ -1,7 +1,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
     <div class="container-fluid d-flex align-items-center">
         <!-- Hamburger Menü Butonu (ReviseMe'nin hemen yanında) -->
-        <button id="sidebarToggle" class="btn btn-link ms-2 p-0" type="button" style="font-size: 1.7rem;">
+        <button id="sidebarToggle" class="btn btn-link ms-2 p-0" type="button" aria-label="Gezinme menüsünü aç veya kapat" aria-expanded="false" style="font-size: 1.7rem;">
             <i class="fas fa-bars"></i>
         </button>
         <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
@@ -23,7 +23,7 @@
                     </span>
                     {% endif %}
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationsDropdown" style="min-width: 320px;">
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationsDropdown" style="min-width: min(320px, calc(100vw - 32px)); max-width: calc(100vw - 32px);">
                     {# daily_summary içeriğini başlık kısmında göster #}
                     {% if daily_summary is defined and daily_summary %}
                         <li class="dropdown-header text-center fw-bold" style="white-space: normal;">
@@ -69,7 +69,7 @@
                 <ul class="dropdown-menu dropdown-menu-end animated--fade-in" aria-labelledby="userDropdown">
                     <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="fas fa-user"></i> Profilim</a></li>
                     <li><a class="dropdown-item" href="{{ url_for('settings') }}"><i class="fas fa-cog"></i> Ayarlar</a></li>
-                    <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</a></li>
+                    <li><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dropdown-item" type="submit"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</button></form></li>
                 </ul>
             </div>
         </div>
@@ -98,4 +98,4 @@
     #sidebarToggle:active {
         transform: scale(0.95);
     }
-</style> 
+</style>

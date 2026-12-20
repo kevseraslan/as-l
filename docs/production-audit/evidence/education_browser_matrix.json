@@ -1,0 +1,908 @@
+{
+  "scope": "synthetic authenticated education routes, viewport overflow only",
+  "checks": 90,
+  "passed": 75,
+  "provider_calls": 0,
+  "results": [
+    {
+      "engine": "chromium",
+      "route": "/today_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/today_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/today_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/past_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/past_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/past_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/reminders",
+      "passed": false
+    },
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/reminders",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/progress",
+      "passed": false
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/progress",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 768,
+      "status": 200,
+      "document": 968,
+      "body": 968,
+      "path": "/gorevlerim",
+      "passed": false
+    },
+    {
+      "engine": "chromium",
+      "route": "/gorevlerim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/kitaplarim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/kitaplarim",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/kitaplarim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/timer",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/timer",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/timer",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/listening",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/listening",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/listening",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 320,
+      "status": 200,
+      "document": 624,
+      "body": 624,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 768,
+      "status": 200,
+      "document": 817,
+      "body": 817,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "chromium",
+      "route": "/favorites",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/favorites",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/settings",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/settings",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "route": "/settings",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/today_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/today_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/today_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/past_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/past_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/past_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/reminders",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/reminders",
+      "passed": false
+    },
+    {
+      "engine": "firefox",
+      "route": "/reminders",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/reminders",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/progress",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/progress",
+      "passed": false
+    },
+    {
+      "engine": "firefox",
+      "route": "/progress",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/progress",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/gorevlerim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/gorevlerim",
+      "width": 768,
+      "status": 200,
+      "document": 968,
+      "body": 968,
+      "path": "/gorevlerim",
+      "passed": false
+    },
+    {
+      "engine": "firefox",
+      "route": "/gorevlerim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/kitaplarim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/kitaplarim",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/kitaplarim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/timer",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/timer",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/timer",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/listening",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/listening",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/listening",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/favorites",
+      "width": 320,
+      "status": 200,
+      "document": 624,
+      "body": 624,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "firefox",
+      "route": "/favorites",
+      "width": 768,
+      "status": 200,
+      "document": 817,
+      "body": 817,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "firefox",
+      "route": "/favorites",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/favorites",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/settings",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/settings",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "route": "/settings",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/today_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/today_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/today_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/today_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/past_questions",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/past_questions",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/past_questions",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/past_questions",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/reminders",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/reminders",
+      "passed": false
+    },
+    {
+      "engine": "webkit",
+      "route": "/reminders",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 760,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/reminders",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1912,
+      "path": "/reminders",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/progress",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 338,
+      "path": "/progress",
+      "passed": false
+    },
+    {
+      "engine": "webkit",
+      "route": "/progress",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 760,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/progress",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1912,
+      "path": "/progress",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/gorevlerim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/gorevlerim",
+      "width": 768,
+      "status": 200,
+      "document": 934,
+      "body": 934,
+      "path": "/gorevlerim",
+      "passed": false
+    },
+    {
+      "engine": "webkit",
+      "route": "/gorevlerim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/gorevlerim",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/kitaplarim",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/kitaplarim",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/kitaplarim",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/kitaplarim",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/timer",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/timer",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/timer",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/timer",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/listening",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/listening",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/listening",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/listening",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/favorites",
+      "width": 320,
+      "status": 200,
+      "document": 624,
+      "body": 624,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "webkit",
+      "route": "/favorites",
+      "width": 768,
+      "status": 200,
+      "document": 817,
+      "body": 817,
+      "path": "/favorites",
+      "passed": false
+    },
+    {
+      "engine": "webkit",
+      "route": "/favorites",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/favorites",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/settings",
+      "width": 320,
+      "status": 200,
+      "document": 320,
+      "body": 320,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/settings",
+      "width": 768,
+      "status": 200,
+      "document": 768,
+      "body": 768,
+      "path": "/settings",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "route": "/settings",
+      "width": 1920,
+      "status": 200,
+      "document": 1920,
+      "body": 1920,
+      "path": "/settings",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+Kategoriler ba�ar�yla olu�turuldu.
+127.0.0.1 - - [20/Dec/2026 16:25:39] "GET /hedefleyici HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:39] "GET /static/css/revise.css HTTP/1.1" 200 -
+hedefleyici 1366 1366
+127.0.0.1 - - [20/Dec/2026 16:25:41] "GET /gorevlerim HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:41] "GET /static/css/revise.css HTTP/1.1" 200 -
+gorevlerim 1366 1366
+127.0.0.1 - - [20/Dec/2026 16:25:42] "GET /add_question HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:42] "GET /static/css/revise.css HTTP/1.1" 200 -
+add_question 1366 1366
+127.0.0.1 - - [20/Dec/2026 16:25:42] "GET /timer HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:42] "GET /static/css/revise.css HTTP/1.1" 200 -
+24:59 24:57
+timer 1366 1366
+127.0.0.1 - - [20/Dec/2026 16:25:47] "GET /hedefleyici HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:47] "GET /static/css/revise.css HTTP/1.1" 200 -
+hedefleyici 390 390
+127.0.0.1 - - [20/Dec/2026 16:25:47] "GET /gorevlerim HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:48] "GET /static/css/revise.css HTTP/1.1" 200 -
+gorevlerim 390 390
+127.0.0.1 - - [20/Dec/2026 16:25:48] "GET /add_question HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:48] "GET /static/css/revise.css HTTP/1.1" 200 -
+add_question 390 390
+127.0.0.1 - - [20/Dec/2026 16:25:48] "GET /timer HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 16:25:48] "GET /static/css/revise.css HTTP/1.1" 200 -
+24:59 24:57
+timer 390 390

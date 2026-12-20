@@ -2,14 +2,13 @@
 <aside id="modern-sidebar" class="hidden md:flex flex-col h-screen fixed left-0 top-0 p-4 z-50 bg-white border-r border-slate-100 w-64 shrink-0 shadow-[15px_0_15px_rgba(98,0,238,0.04)] transition-all duration-300">
     <div class="mb-8 mt-2 px-4 whitespace-nowrap overflow-hidden flex items-center justify-between">
         <div class="sidebar-logo">
-            <h1 class="sidebar-text text-2xl font-black text-[#6200EE] tracking-tight transition-opacity duration-200">Akademi Pro</h1>
-            <p class="sidebar-text text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 transition-opacity duration-200">Premium Plan</p>
+            <h1 class="sidebar-text text-2xl font-black text-[#6200EE] tracking-tight transition-opacity duration-200">ReviseMe</h1>
         </div>
         <!-- Desktop Toggle Button -->
-        <button id="sidebar-toggle" class="hidden md:flex text-slate-400 hover:text-[#6200EE] transition-colors p-1 rounded-lg hover:bg-slate-50">
+        <button aria-label="Menüyü daralt veya genişlet" id="sidebar-toggle" class="hidden md:flex text-slate-400 hover:text-[#6200EE] transition-colors p-1 rounded-lg hover:bg-slate-50">
             <span class="material-symbols-outlined">menu_open</span>
         </button>
-        <button id="sidebar-close-mobile" class="md:hidden text-slate-500 hover:text-[#6200EE]">
+        <button aria-label="Menüyü kapat" id="sidebar-close-mobile" class="md:hidden text-slate-500 hover:text-[#6200EE]">
             <span class="material-symbols-outlined">close</span>
         </button>
     </div>
@@ -72,22 +71,23 @@
             <span class="sidebar-text text-sm font-semibold whitespace-nowrap opacity-100 transition-opacity duration-200">Sayaç</span>
         </a>
 
-        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-500 hover:bg-slate-50 hover:pl-6 group {% if active_page == 'ai_quiz' %}bg-purple-50 text-[#6200EE] border-r-4 border-[#6200EE] font-bold shadow-sm{% endif %}" href="{{ url_for('ai_quiz_home') }}" title="AI Quiz">
+        <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-500 hover:bg-slate-50 hover:pl-6 group {% if active_page == 'ai_quiz' %}bg-purple-50 text-[#6200EE] border-r-4 border-[#6200EE] font-bold shadow-sm{% endif %}" href="{{ url_for('ai_quiz_home') }}" title="Akıllı Test">
             <span class="material-symbols-outlined text-[20px] shrink-0 group-hover:text-[#6200EE]">quiz</span>
-            <span class="sidebar-text text-sm font-semibold whitespace-nowrap opacity-100 transition-opacity duration-200">AI Quiz (Yeni)</span>
+            <span class="sidebar-text text-sm font-semibold whitespace-nowrap opacity-100 transition-opacity duration-200">Akıllı Test</span>
         </a>
 
         <a class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-500 hover:bg-slate-50 hover:pl-6 group {% if active_page == 'ai_shorts' %}bg-purple-50 text-[#6200EE] border-r-4 border-[#6200EE] font-bold shadow-sm{% endif %}" href="{{ url_for('ai_shorts') }}" title="AI Shorts">
             <span class="material-symbols-outlined text-[20px] shrink-0 group-hover:text-[#6200EE]">movie</span>
             <span class="sidebar-text text-sm font-semibold whitespace-nowrap opacity-100 transition-opacity duration-200">AI Shorts</span>
         </a>
+    
     </nav>
     
     <div class="mt-auto pt-6 border-t border-slate-100 whitespace-nowrap overflow-hidden">
-        <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl text-xs font-bold transition-colors" title="Çıkış Yap">
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl text-xs font-bold transition-colors" title="Çıkış Yap">
             <span class="material-symbols-outlined text-[18px] shrink-0">logout</span>
             <span class="sidebar-text opacity-100 transition-opacity duration-200">Çıkış Yap</span>
-        </a>
+        </button></form>
     </div>
 </aside>
 
@@ -129,24 +129,59 @@ document.addEventListener('DOMContentLoaded', function() {
     const toggleBtn = document.getElementById('sidebar-toggle');
     const body = document.body;
     
-    // Check local storage for preference
-    if (localStorage.getItem('sidebar-collapsed') === 'true') {
-        sidebar.classList.add('collapsed');
-        body.classList.add('sidebar-collapsed');
-        if (toggleBtn) toggleBtn.querySelector('span').textContent = 'menu';
+    
+    const mobile = matchMedia('(max-width:767px)');
+    const close = document.getElementById('sidebar-close-mobile');
+    const shade = document.getElementById('sidebar-overlay');
+    let menu = document.getElementById('sidebar-toggle-btn');
+    if (!menu) {
+        menu = document.createElement('button');
+        menu.type = 'button';
+        menu.className = 'rm-mobile-menu';
+        menu.textContent = '☰ Menü';
+        sidebar.before(menu);
     }
-
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', function() {
-            sidebar.classList.toggle('collapsed');
-            body.classList.toggle('sidebar-collapsed');
-            
-            const isCollapsed = sidebar.classList.contains('collapsed');
-            localStorage.setItem('sidebar-collapsed', isCollapsed);
-            
-            // Icon change
-            toggleBtn.querySelector('span').textContent = isCollapsed ? 'menu' : 'menu_open';
-        });
+    sidebar.setAttribute('aria-label','Ana menü');
+    sidebar.querySelectorAll('nav a').forEach(link => {
+        if (link.pathname === location.pathname) link.setAttribute('aria-current','page');
+        link.setAttribute('aria-label',link.title || link.innerText);
+    });
+    function render(open=false) {
+        const drawer = mobile.matches && open;
+        const compact = !mobile.matches && localStorage.getItem('sidebar-collapsed') === 'true';
+        sidebar.classList.toggle('collapsed',compact);
+        body.classList.toggle('sidebar-collapsed',compact);
+        sidebar.classList.toggle('hidden',!drawer);
+        sidebar.classList.toggle('flex',drawer);
+        shade.classList.toggle('hidden',!drawer);
+        shade.classList.toggle('opacity-0',!drawer);
+        for (const btn of [menu,toggleBtn]) {
+            btn.setAttribute('aria-controls',sidebar.id);
+            btn.setAttribute('aria-expanded',String(mobile.matches ? drawer : !compact));
+        }
+        toggleBtn.querySelector('span').textContent = compact ? 'menu' : 'menu_open';
+        if(drawer) close.focus();
     }
+    function dismiss(){render();menu.focus()}
+    function toggle(){
+        if(mobile.matches) return render(true);
+        localStorage.setItem('sidebar-collapsed',String(!sidebar.classList.contains('collapsed')));
+        render();
+    }
+    menu.addEventListener('click',toggle);
+    toggleBtn.addEventListener('click',toggle);
+    shade.addEventListener('click',dismiss);
+    close.addEventListener('click',dismiss);
+    mobile.addEventListener('change',()=>render());
+    document.addEventListener('keydown',e=>{
+        if(!mobile.matches || sidebar.classList.contains('hidden')) return;
+        if(e.key==='Escape') dismiss();
+        if(e.key==='Tab'){
+            const last = sidebar.querySelector('button[type=submit]');
+            if(e.shiftKey && document.activeElement===close){e.preventDefault();last.focus()}
+            else if(!e.shiftKey && document.activeElement===last){e.preventDefault();close.focus()}
+        }
+    });
+    render();
 });
 </script>

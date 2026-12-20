@@ -1,0 +1,8 @@
+{
+  "monitor": "Windows Get-Process sampling of load-runner Python process",
+  "sample_interval_ms": 100,
+  "samples": 73,
+  "peak_process_working_set_mb": 4.86,
+  "observed_cpu_percent_approx": 0.01,
+  "note": "Process-level sampling only; short phase peaks may be missed; not host-wide utilization."
+}

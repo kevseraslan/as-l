@@ -9,7 +9,7 @@
         {% for question in questions %}
         <div class="col-12 mb-3 d-flex align-items-center border rounded p-2 bg-white">
             {% if question.ImagePath or question.PhotoPath %}
-                <img src="{{ url_for('static', filename=question.ImagePath or question.PhotoPath) }}" alt="Soru Görseli" style="height: 80px; width: 80px; object-fit: cover; border-radius: 8px; margin-right: 16px;">
+                <img src="{{ question_image_url(question) }}" alt="Soru Görseli" style="height: 80px; width: 80px; object-fit: cover; border-radius: 8px; margin-right: 16px;">
             {% endif %}
             <div class="flex-grow-1">
                 <div class="fw-bold">{{ question.content[:100] }}{% if question.content|length > 100 %}...{% endif %}</div>

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
 <title>ReviseMe Kontrol Paneli</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
@@ -103,7 +103,13 @@
         }
         a { text-decoration: none; }
         
-        @media(max-width:767px){body #eduai-widget-container{bottom:6rem}}
+        @media(max-width:767px){
+            .mobile-dashboard-bottom-space{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom, 0px))}
+            body #eduai-widget-container{
+                bottom:calc(env(safe-area-inset-bottom, 0px) + 1rem);
+                right:calc(env(safe-area-inset-right, 0px) + 1rem)
+            }
+        }
         /* New Subject Card Styles */
         .subject-card {
             position: relative;
@@ -142,7 +148,7 @@
 {% set active_page = 'index' %}
 {% include 'components/sidebar_modern.html' %}
 <!-- Main Content Area -->
-<main class="md:ml-64 min-h-screen pb-28 md:pb-0">
+<main class="md:ml-64 min-h-screen mobile-dashboard-bottom-space">
 <!-- Top App Bar -->
 {% block header_title %}Panel{% endblock %}
 {% include 'components/header_modern.html' %}
@@ -294,30 +300,9 @@
 </div>
 </div>
 </main>
-<!-- Mobile Navigation Bar -->
-<nav aria-label="Mobil gezinme" class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-1 py-3 grid grid-cols-5 text-center items-start z-50">
-<a class="flex flex-col items-center gap-1 text-[#6200EE]" href="{{ url_for('index') }}">
-<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
-<span class="text-[10px] font-bold">Panel</span>
-</a>
-
-<div class="relative -top-4">
-<a aria-label="Soru ekle" href="{{ url_for('add_question') }}" class="mx-auto w-11 h-11 bg-[#6200EE] text-white rounded-full flex items-center justify-center shadow-lg shadow-purple-200">
+<!-- Mobile quick action; section navigation stays in the side menu. -->
+<a aria-label="Soru ekle" href="{{ url_for('add_question') }}" class="md:hidden fixed left-1/2 z-50 -translate-x-1/2 w-11 h-11 bg-[#6200EE] text-white rounded-full flex items-center justify-center shadow-lg shadow-purple-200" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);">
 <span class="material-symbols-outlined" data-icon="add">add</span>
 </a>
-</div>
-<a class="flex flex-col items-center gap-1 text-slate-400" href="{{ url_for('hedefleyici') }}">
-<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
-<span class="text-[10px] font-bold">Hedefler</span>
-</a>
-<a class="flex flex-col items-center gap-1 text-slate-400" href="{{ url_for('ai_shorts') }}">
-<span class="material-symbols-outlined" data-icon="movie">movie</span>
-<span class="text-[10px] font-bold">AI Shorts</span>
-</a>
-<a class="flex flex-col items-center gap-1 text-slate-400" href="{{ url_for('settings') }}">
-<span class="material-symbols-outlined" data-icon="settings">settings</span>
-<span class="text-[10px] font-bold">Ayarlar</span>
-</a>
-</nav>
 {% include 'components/chatbot_widget.html' %}
 </body></html>

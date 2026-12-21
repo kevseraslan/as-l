@@ -34,6 +34,7 @@
     </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-on-surface font-body-md overflow-x-hidden">
 
@@ -83,6 +84,7 @@
 
             <!-- Form -->
             <form method="POST" class="space-y-6 relative z-10">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <!-- Row 1: Ad & Soyad -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="space-y-2">
@@ -136,7 +138,7 @@
                     <h3 class="text-xl font-black text-slate-800 mb-2">Güvenlik ve Şifre İşlemleri</h3>
                     
                     <div class="space-y-2 relative">
-                        <label for="current_password" class="font-bold text-sm text-slate-500 ml-1 uppercase tracking-wider text-[11px]">Mevcut Şifre</label>
+                        <label for="current_password" class="font-bold text-sm text-slate-500 ml-1 uppercase tracking-wider text-[11px]">Mevcut Şifre (e-posta veya şifre değişikliği için)</label>
                         <input id="current_password" name="current_password" type="password" placeholder="••••••••" class="w-full bg-[#fcfcff] border border-slate-200 rounded-xl px-4 py-3.5 text-slate-800 font-medium focus:border-[#6200EE] focus:ring-2 focus:ring-[#6200EE]/20 outline-none transition-all shadow-sm shadow-slate-100/50" />
                         <span class="material-symbols-outlined absolute right-4 top-[38px] text-slate-400 pointer-events-none">lock</span>
                     </div>

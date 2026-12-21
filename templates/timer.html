@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Study Session - ReviseMe</title>
+<title>Odaklanma Oturumu - ReviseMe</title>
 <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
@@ -64,6 +64,7 @@
     </script>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-slate-800">
 
@@ -95,7 +96,7 @@
             <div class="w-3 h-3 rounded-full bg-purple-100"></div>
             <div class="w-3 h-3 rounded-full bg-purple-100"></div>
         </div>
-        <p class="mt-4 text-xs font-bold uppercase text-slate-400 tracking-wider">Oturum <span id="currentSession">1</span> / 4</p>
+        <p class="mt-4 text-xs font-bold uppercase text-slate-400 tracking-wider">Oturum <span id="currentSession">1</span> / <span id="cycleLimit">4</span></p>
     </div>
 
     <!-- Timer Visual -->
@@ -107,7 +108,7 @@
         </svg>
         <div class="text-center z-10 mt-2">
             <span id="timerDisplay" class="block text-6xl sm:text-[84px] font-black tracking-tighter text-slate-800 leading-none mb-2">25:00</span>
-            <span id="timerModeTitle" class="text-sm uppercase font-bold tracking-widest text-[#6200EE]">Focus Time</span>
+            <span id="timerModeTitle" class="text-sm uppercase font-bold tracking-widest text-[#6200EE]">Odaklanma</span>
         </div>
     </div>
 
@@ -148,16 +149,16 @@
         <div class="space-y-4">
             <div>
                 <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">Çalışma Süresi (dk)</label>
-                <input id="workDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="25" min="1" max="60"/>
+                <input id="workDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="25" min="1" max="60" aria-label="Çalışma Süresi (dk)"/>
             </div>
             <div class="flex gap-4">
                 <div class="flex-1">
                     <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">Kısa Mola</label>
-                    <input id="shortBreakDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="5" min="1" max="30"/>
+                    <input id="shortBreakDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="5" min="1" max="30" aria-label="Kısa Mola"/>
                 </div>
                 <div class="flex-1">
                     <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">Uzun Mola</label>
-                    <input id="longBreakDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="15" min="1" max="60"/>
+                    <input id="longBreakDuration" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold focus:ring-2 focus:ring-[#6200EE] outline-none transition-all" type="number" value="15" min="1" max="60" aria-label="Uzun Mola"/>
                 </div>
             </div>
             <button id="saveSettingsBtnMain" class="mt-2 w-full py-3 bg-purple-50 text-[#6200EE] font-black uppercase tracking-wider text-xs rounded-xl hover:bg-purple-100 transition-all active:scale-95 border border-purple-200 shadow-sm">
@@ -188,16 +189,18 @@
 
 <!-- Focus Tasks Container (Bottom Bento) -->
 <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-    <!-- Pomodoro History List -->
-    <div class="md:col-span-2 bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
-        <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#6200EE]">history</span>
-                <h3 class="font-bold text-slate-800">Oturum Geçmişi</h3>
-            </div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Son 10 Oturum</span>
-        </div>
-        
+    <style>
+    #session-history summary {list-style:none;cursor:pointer}
+    #session-history summary::-webkit-details-marker {display:none}
+    #session-history[open] summary svg {transform:rotate(180deg)}
+    #session-history summary:focus-visible {outline:3px solid #0f766e;outline-offset:5px}
+    </style>
+    <details id="session-history" class="md:col-span-2 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm self-start">
+        <summary class="flex items-center justify-between gap-2 font-bold text-slate-800">
+            Oturum Geçmişi
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l6 6 6-6"/></svg>
+        </summary>
+        <p class="my-4 text-sm text-slate-600">Son 10 oturum</p>
         <div class="space-y-3">
             {% for session in pomodoro_history %}
             <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 group hover:border-purple-200 transition-colors">
@@ -207,7 +210,7 @@
                     </div>
                     <div>
                         <p class="text-sm font-bold text-slate-800">Odaklanma Oturumu</p>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ session.CreatedAt.strftime('%d %b %Y • %H:%M') }}</p>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ session.CreatedAt.strftime('%d.%m.%Y • %H:%M') }}</p>
                     </div>
                 </div>
                 <div class="text-right">
@@ -220,7 +223,7 @@
             </div>
             {% endfor %}
         </div>
-    </div>
+    </details>
 
     <!-- Right Task Status Area -->
     <div class="flex flex-col gap-6">
@@ -263,10 +266,7 @@
 <span class="material-symbols-outlined">analytics</span>
 <span class="text-[10px] font-bold">Gelişim</span>
 </a>
-<a class="flex flex-col items-center gap-1 text-slate-400" href="{{ url_for('gorevlerim') }}">
-<span class="material-symbols-outlined">calendar_today</span>
-<span class="text-[10px] font-bold">Plan</span>
-</a>
+
 </nav>
 
 <script>
@@ -279,14 +279,19 @@
         let workDurationInput = document.getElementById("workDuration");
         let saveSettingsBtn = document.getElementById("saveSettingsBtnMain");
         
-        // Settings Sync functionality
-        if(saveSettingsBtn) {
-            saveSettingsBtn.addEventListener('click', function() {
-                let mins = parseInt(workDurationInput.value);
-                if(isNaN(mins) || mins <= 0) mins = 25;
-                if(window.PomodoroManager) window.PomodoroManager.reset(mins * 60);
-            });
-        }
+        const manager = window.PomodoroManager;
+        const modes = ['work','shortBreak','longBreak'];
+        const fields = modes.map(mode => document.getElementById(mode+'Duration'));
+        fields.forEach((el,i) => {
+            el.value = localStorage.getItem(manager.key+modes[i]) || el.value;
+            el.required = true;
+        });
+        saveSettingsBtn.addEventListener('click', () => {
+            if (!fields.every(el => el.reportValidity())) return;
+            fields.forEach((el,i) => localStorage.setItem(manager.key+modes[i],el.value));
+            localStorage.setItem(manager.key+'cycle',1);
+            manager.reset(Number(workDurationInput.value)*60);
+        });
 
         if(startBtn) {
             startBtn.addEventListener("click", () => {
@@ -307,9 +312,9 @@
         
         if(resetBtn) {
             resetBtn.addEventListener("click", () => {
-                let mins = parseInt(workDurationInput.value);
-                if(isNaN(mins) || mins<=0) mins = 25;
-                if(window.PomodoroManager) window.PomodoroManager.reset(mins * 60);
+                const mode = localStorage.getItem(manager.key+'mode') || 'work';
+                const input = fields[modes.indexOf(mode)];
+                if (input.reportValidity()) manager.reset(Number(input.value)*60,mode);
             });
         }
         
@@ -317,6 +322,19 @@
         window.onPomodoroTick = function(remaining, totalTime, isRunning) {
             if(!timerDisplay) return;
             
+            const mode = localStorage.getItem(manager.key+'mode') || 'work';
+            const title = {work:'Odaklanma',shortBreak:'Kısa Mola',longBreak:'Uzun Mola'}[mode];
+            document.getElementById('timerModeTitle').textContent = title;
+            document.getElementById('sessionType').textContent = title+' Zamanı';
+            const cycle = Number(localStorage.getItem(manager.key+'cycle') || 1);
+            document.getElementById('currentSession').textContent = cycle;
+            const limit = Math.min(10, Math.max(1, parseInt(localStorage.getItem(manager.key+'pomodorosUntilLongBreak')) || 4));
+            document.getElementById('cycleLimit').textContent = limit;
+            const dots = document.getElementById('sessionDots');
+            while (dots.children.length < limit) dots.appendChild(dots.firstElementChild.cloneNode());
+            while (dots.children.length > Math.max(1,limit)) dots.lastElementChild.remove();
+            document.querySelectorAll('#sessionDots > div').forEach((dot,i) =>
+                dot.style.backgroundColor = i < cycle ? '#6200EE' : '#f3e8ff');
             // Update big display
             let minutes = Math.floor(remaining / 60);
             let seconds = remaining % 60;

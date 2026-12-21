@@ -52,6 +52,7 @@
     </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] font-body-md text-on-background min-h-screen">
 
@@ -98,7 +99,7 @@
     <div class="bg-white rounded-3xl shadow-premium border border-slate-100 overflow-hidden flex flex-col sm:flex-row hover:shadow-2xl hover:-translate-y-1 hover:border-violet-200 transition-all duration-300 group">
     <div class="w-full sm:w-48 h-48 sm:h-auto relative overflow-hidden bg-slate-50 shrink-0">
         {% if question.ImagePath or question.PhotoPath %}
-            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="{{ url_for('static', filename=question.ImagePath or question.PhotoPath) }}" />
+        <img class="w-full h-full object-contain transition-transform duration-500" src="{{ question_image_url(question) }}" alt="Soru görseli" />
         {% else %}
             <div class="w-full h-full flex items-center justify-center text-primary/30 group-hover:scale-105 transition-transform duration-500">
                 <span class="material-symbols-outlined text-6xl font-light">history</span>

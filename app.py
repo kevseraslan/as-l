@@ -1,59 +1,112 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, render_template_string, session, send_file
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, render_template_string, session, send_file, send_from_directory, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_migrate import Migrate
 from flask_cors import CORS
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import func, and_, or_
+from sqlalchemy import func, and_, or_, text
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-from flask_mail import Mail, Message
+from resend_mail import send_password_reset, AmbiguousDelivery
 from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
 import urllib
 from datetime import datetime, timedelta
 import threading
 import time
+import hmac
 import hashlib # hashlib importunu tekrar ekledim
 import json
 import random # Bu satırı ekledim
 import os
+import mimetypes
 from werkzeug.utils import secure_filename
 import secrets
+import re
+import time as _time
 import matplotlib.pyplot as plt # Grafik çizmek için
 import pandas as pd # Veri işlemek için
 import io # Grafik görselini kaydetmek için
 import base64 # Grafik görselini base64 olarak encode etmek için
 import uuid
 import requests # Wikipedia API istekleri için eklendi
-import google.generativeai as genai
+from google import genai
 import PIL.Image
 import os
 from dotenv import load_dotenv
 
+# Windows may map JavaScript to text/plain, which browsers reject for scripts.
+mimetypes.add_type('text/javascript', '.js', strict=True)
+
 load_dotenv()
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+
+def _gemini_client():
+    """Create supported Gemini client lazily; never log credentials."""
+    if app.config.get('REVISE_ENV') == 'test':
+        raise RuntimeError('Live AI providers are disabled in test mode.')
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Gemini API anahtarı yapılandırılmamış.")
+    return genai.Client(api_key=api_key)
+
+
+def _generate_gemini_content(client, *, model, contents, config, max_retries=1):
+    """Call Gemini with a finite timeout (provided by caller) and one bounded transient retry.
+
+    Only explicit 429/5xx responses are retried. Authentication, malformed request,
+    and other provider errors propagate to the existing safe caller-level handling.
+    """
+    for attempt in range(max_retries + 1):
+        try:
+            return client.models.generate_content(model=model, contents=contents, config=config)
+        except Exception as exc:
+            status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+            match = re.search(r"\b(429|5\d\d)\b", str(exc))
+            if status is None and match:
+                status = int(match.group(1))
+            try:
+                status = int(status)
+            except (TypeError, ValueError):
+                status = None
+            retryable = status == 429 or (status is not None and 500 <= status <= 599)
+            if not retryable or attempt >= max_retries:
+                raise
+            _time.sleep(0.25)
 
 app = Flask(__name__)
 # app.config['SECRET_KEY'] = secrets.token_hex(16)
-app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'reviseme-development-secret-key-12345')
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY') or secrets.token_hex(32)
+app.config['REVISE_ENV'] = os.getenv('REVISE_ENV', 'development').lower()
+if app.config['REVISE_ENV'] in {'production', 'staging'} and not os.getenv('SECRET_KEY'):
+    raise RuntimeError('SECRET_KEY must be configured outside development.')
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_SECURE'] = False # HTTP üzerinde çalıştığımız için False olmalı
+app.config['SESSION_COOKIE_SECURE'] = app.config['REVISE_ENV'] in {'production', 'staging'}
 app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['REMEMBER_COOKIE_SECURE'] = app.config['REVISE_ENV'] in {'production', 'staging'}
 app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=31)
 
-CORS(app, supports_credentials=True, origins=["http://192.168.1.101:5000", "http://localhost:5000", "http://127.0.0.1:5000", "null"]) 
-# Alternatif olarak tüm originlere izin ver (credentials ile)
+allowed_origins = [
+    origin.strip() for origin in os.getenv("REVISE_CORS_ORIGINS", "").split(",")
+    if origin.strip().startswith(("https://", "http://localhost:", "http://127.0.0.1:"))
+    and "*" not in origin
+]
+if app.config['REVISE_ENV'] in {'production', 'staging'} and (
+        not allowed_origins or any(not origin.startswith('https://') for origin in allowed_origins)):
+    raise RuntimeError('REVISE_CORS_ORIGINS must contain explicit HTTPS origins outside development.')
+CORS(app, supports_credentials=True, origins=allowed_origins)
 @app.after_request
 def after_request(response):
-    origin = request.headers.get('Origin')
-    if origin:
-        # Mükerrer CORS başlıklarını önlemek için doğrudan dictionary ataması kullanıyoruz
-        response.headers['Access-Control-Allow-Origin'] = origin
-        response.headers['Access-Control-Allow-Credentials'] = 'true'
-        response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS, PUT, DELETE'
-        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, Accept, X-Requested-With'
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    if request.path.startswith('/reset_password'):
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Cache-Control'] = 'no-store'
+    else:
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    if app.config['REVISE_ENV'] in {'production', 'staging'}:
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
     return response
 
 # MSSQL bağlantı parametreleri
@@ -65,26 +118,70 @@ connection_string = f"DRIVER={{{driver}}};SERVER={server};DATABASE={database};Tr
 params = urllib.parse.quote_plus(connection_string)
 
 # SQLAlchemy ayarları
-app.config['SQLALCHEMY_DATABASE_URI'] = (
+if app.config['REVISE_ENV'] == 'test':
+    database_uri = os.getenv('REVISE_TEST_DATABASE_URI')
+    production_uri = os.getenv('REVISE_DATABASE_URI') or os.getenv('DATABASE_URL')
+    if not database_uri:
+        raise RuntimeError('REVISE_TEST_DATABASE_URI must be explicitly configured in test mode.')
+    if production_uri and database_uri == production_uri:
+        raise RuntimeError('Test database URI must not equal REVISE_DATABASE_URI.')
+    if database_uri.lower().startswith(('mssql:', 'mssql+')) and os.getenv('REVISE_TEST_SQLSERVER_ACK') != 'ISOLATED_TEST_DATABASE_ONLY':
+        raise RuntimeError('SQL Server test mode requires REVISE_TEST_SQLSERVER_ACK=ISOLATED_TEST_DATABASE_ONLY.')
+else:
+    database_uri = os.getenv('REVISE_DATABASE_URI') or os.getenv('DATABASE_URL')
+if app.config['REVISE_ENV'] in {'production', 'staging'} and not database_uri:
+    raise RuntimeError('REVISE_DATABASE_URI must be configured outside development.')
+if app.config['REVISE_ENV'] in {'production', 'staging'} and not database_uri.lower().startswith(('postgresql://', 'postgresql+')):
+    raise RuntimeError('Production and staging require PostgreSQL.')
+app.config['SQLALCHEMY_DATABASE_URI'] = database_uri or (
     'mssql+pyodbc://@MSI\\SQLK/ReviseMe?'
     'driver=ODBC+Driver+17+for+SQL+Server&trusted_connection=yes'
 )
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# CSRF koruması
+app.config['WTF_CSRF_CHECK_DEFAULT'] = True
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+# CSRF koruması: browser formları ve cookie tabanlı API yazımları varsayılan olarak denetlenir.
 csrf = CSRFProtect(app)
-app.config['WTF_CSRF_CHECK_DEFAULT'] = False  # CSRF korumasını isteğe bağlı hale getir
+
+# Per-process guard. Shared quota enforcement belongs at the production gateway.
+_request_windows = {}
+_window_guard = threading.Lock()
+_limits = {'login': 20, 'forgot_password': 6, 'register': 15,
+           'api_social_login': 20, 'reset_password': 12, 'reset_password_entry': 12,
+           'reset_password_form': 12, 'solve_image': 20,
+           'generate_ai_quiz': 20, 'api_generate_shorts': 30,
+           'generate_ai_question': 20, 'upload_ai_short_question': 20}
+
+
+@app.before_request
+def _local_request_limit():
+    limit = _limits.get(request.endpoint)
+    if not limit or request.method != 'POST':
+        return
+    actor = current_user.UserId if current_user.is_authenticated else request.remote_addr
+    key = (request.endpoint, actor)
+    now = _time.monotonic()
+    with _window_guard:
+        if len(_request_windows) >= 8192:
+            for old in list(_request_windows):
+                if _request_windows[old][0] <= now:
+                    del _request_windows[old]
+            if len(_request_windows) >= 8192 and key not in _request_windows:
+                return jsonify(error='Daha sonra tekrar deneyin.'), 429
+        end, count = _request_windows.get(key, (0, 0))
+        if end <= now:
+            end, count = now + 60, 0
+        if count >= limit:
+            return jsonify(error='Bir dakika sonra tekrar deneyin.'), 429, {'Retry-After': '60'}
+        _request_windows[key] = (end, count + 1)
+
 
 # Mail ayarları
-app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-app.config['MAIL_PORT'] = 587
-app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'inforeviseme@gmail.com'
-app.config['MAIL_PASSWORD'] = 'wjkn wyfm dmih rtsl'
-app.config['MAIL_DEFAULT_SENDER'] = 'inforeviseme@gmail.com'
 
 # AI-powered short learning feature config/state
-SHORTS_UPLOAD_DIR = os.path.join(app.root_path, 'static', 'uploads', 'shorts')
+SHORTS_UPLOAD_DIR = os.path.join(app.instance_path, 'private_uploads', 'shorts')
+QUESTION_UPLOAD_DIR = os.path.join(app.instance_path, 'private_uploads', 'questions')
 os.makedirs(SHORTS_UPLOAD_DIR, exist_ok=True)
 AI_SHORTS_STORE = []
 
@@ -96,11 +193,67 @@ app.config['SENDGRID_FROM_EMAIL'] = os.getenv('SENDGRID_FROM_EMAIL', 'default_se
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
+@app.template_global('question_image_url')
+def question_image_url(question):
+    """Return an owner-checked URL for private and legacy question images."""
+    stored_path = getattr(question, 'ImagePath', None) or getattr(question, 'PhotoPath', None)
+    if not stored_path:
+        return None
+    if stored_path.startswith('private/'):
+        return url_for('serve_private_question_image', user_id=question.UserId,
+                       filename=stored_path.split('/', 1)[1])
+    return url_for('serve_legacy_question_image', question_id=question.QuestionId)
+
+def _save_private_image(file_storage, base_dir, user_id):
+    """Decode and re-encode an upload into a user-scoped private JPEG path."""
+    if not file_storage or not file_storage.filename:
+        return None
+    ext = file_storage.filename.rsplit('.', 1)[-1].lower() if '.' in file_storage.filename else ''
+    if ext not in {'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'}:
+        raise ValueError('Desteklenmeyen görsel biçimi.')
+    try:
+        file_storage.stream.seek(0)
+        image = PIL.Image.open(file_storage.stream)
+        image.verify()
+        file_storage.stream.seek(0)
+        image = PIL.Image.open(file_storage.stream).convert('RGB')
+    except Exception as exc:
+        raise ValueError('Yüklenen görsel okunamadı.') from exc
+    filename = f'{uuid.uuid4().hex}.jpg'
+    user_dir = os.path.join(base_dir, str(user_id))
+    os.makedirs(user_dir, exist_ok=True)
+    image.save(os.path.join(user_dir, filename), format='JPEG', quality=88, optimize=True)
+    return f'private/{filename}'
+
+def _valid_email(value):
+    return (isinstance(value, str) and len(value) <= 100
+            and bool(re.fullmatch(r"[^@\s.]+(?:\.[^@\s.]+)*@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,63}", value)))
+
+
+def _valid_password(value):
+    return isinstance(value, str) and 8 <= len(value.strip()) and len(value) <= 256
+
+
+def _hash_password(password):
+    return generate_password_hash(password, method='pbkdf2:sha256:600000')
+
+def _verify_password_and_upgrade(user, password):
+    """Verify current Werkzeug hashes and transparently upgrade legacy SHA-256 hashes."""
+    stored = user.PasswordHash or ''
+    if stored.startswith('pbkdf2:') or stored.startswith('scrypt:'):
+        return check_password_hash(stored, password)
+    legacy_hash = hashlib.sha256(password.encode('utf-8')).hexdigest()
+    if secrets.compare_digest(stored, legacy_hash):
+        user.PasswordHash = _hash_password(password)
+        db.session.commit()
+        return True
+    return False
+
 # Google OAuth Ayarları
 oauth = OAuth(app)
 google = oauth.register(
     name='google',
-    client_id=os.getenv('GOOGLE_CLIENT_ID', '508094154471-4s5m5pb87hg7oatf84s3g2kt2h5rhprd.apps.googleusercontent.com'),
+    client_id=os.getenv('GOOGLE_CLIENT_ID'),
     client_secret=os.getenv('GOOGLE_CLIENT_SECRET'),
     server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
     client_kwargs={'scope': 'openid email profile'}
@@ -125,32 +278,6 @@ def unauthorized():
         }), 401
     return redirect(url_for('login'))
 
-@app.before_request
-def csrf_exempt_for_mobile_and_api():
-    """Mobil uygulamadan gelen POST isteklerini CSRF korumasından muaf tutar."""
-    exempt_prefixes = [
-        '/api/',
-        '/mark_completed/',
-        '/mark_failed/',
-        '/delete_question/',
-        '/toggle_favorite/',
-        '/add_note/'
-    ]
-    exempt_exacts = [
-        '/profile',
-        '/add_question',
-        '/save_pomodoro',
-        '/generate_ai_quiz',
-        '/login',
-        '/timer',
-        '/hedefleyici'
-    ]
-    
-    path = request.path
-    if any(path.startswith(prefix) for prefix in exempt_prefixes) or path in exempt_exacts:
-        setattr(request, '_csrf_exempt', True)
-
-mail = Mail(app)
 
 # Database Models
 class User(UserMixin, db.Model):
@@ -171,7 +298,10 @@ class User(UserMixin, db.Model):
     SecurityAnswer = db.Column(db.String(200))
 
     def get_id(self):
-        return str(self.UserId)
+        # Bind both Flask-Login session and remember cookies to this password version.
+        payload = f"login:{self.UserId}:{self.PasswordHash}".encode()
+        tag = hmac.digest(app.secret_key.encode(), payload, 'sha256').hex()
+        return f"{self.UserId}.{tag}"
         
     def can_modify(self, question):
         return self.UserId == question.UserId
@@ -185,7 +315,7 @@ class Category(db.Model):
     def question_count(self):
         if hasattr(self, '_question_count'):
             return self._question_count
-        return Question.query.filter_by(CategoryId=self.CategoryId).count()
+        return Question.query.with_entities(Question.QuestionId).filter_by(CategoryId=self.CategoryId).count()
 
     @question_count.setter
     def question_count(self, value):
@@ -210,15 +340,28 @@ class Question(db.Model):
     Repeat2Date = db.Column(db.DateTime)
     Repeat3Date = db.Column(db.DateTime)
     IsCompleted = db.Column(db.Boolean, default=False)
+    CompletedAt = db.Column(db.DateTime)
     IsViewed = db.Column(db.Boolean, default=False)
     Explanation = db.Column(db.Text)
     ImagePath = db.Column(db.String(255))
     IsHidden = db.Column(db.Boolean, default=False)
     FailedAttempts = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # Keep the legacy SQLite column name while retaining the Python attribute.
+    created_at = db.Column('CreatedAt', db.DateTime, default=datetime.utcnow)
     
     status = db.Column(db.String(50), default="unsolved")
     answer = db.Column(db.Text)
+
+    @property
+    def learning_text(self):
+        if (self.content or '').strip():
+            return self.content
+        try:
+            value = json.loads(self.Explanation or '{}')
+        except (ValueError, TypeError):
+            return ''
+        text = value.get('detected_text') if isinstance(value, dict) else None
+        return text[:4000] if isinstance(text, str) else ''
 
     @property
     def id(self):
@@ -227,11 +370,37 @@ class Question(db.Model):
     user = db.relationship('User', backref=db.backref('questions', lazy=True))
     category = db.relationship('Category', backref=db.backref('questions', lazy=True))
 
+class QuizAttempt(db.Model):
+    __tablename__ = 'QuizAttempts'
+    __table_args__ = (db.Index('ix_quiz_history', 'UserId', 'CompletedAt'),)
+    AttemptId = db.Column(db.String(32), primary_key=True)
+    UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId', ondelete='CASCADE'), nullable=False)
+    AnswerKey = db.Column(db.UnicodeText, nullable=False)
+    Answers = db.Column(db.String(5))
+    Score = db.Column(db.Integer)
+    CompletedAt = db.Column(db.DateTime)
+
+    @property
+    def missed_topics(self):
+        return list(dict.fromkeys(item['topic'] for item, answer in
+                    zip(json.loads(self.AnswerKey), self.Answers or '')
+                    if item['correct_answer'] != answer))
+
+
+def recent_quizzes(user_id):
+    if not db.inspect(db.engine).has_table("QuizAttempts"):
+        return []
+    return (QuizAttempt.query.filter_by(UserId=user_id)
+            .filter(QuizAttempt.CompletedAt.isnot(None))
+            .order_by(QuizAttempt.CompletedAt.desc()).limit(10).all())
+
+
 class Note(db.Model):
     __tablename__ = 'Notes'
     NoteId = db.Column(db.Integer, primary_key=True)
     QuestionId = db.Column(db.Integer, db.ForeignKey('Questions.QuestionId'))
     Content = db.Column(db.Text)
+    CreatedAt = db.Column(db.DateTime, default=datetime.utcnow)
     
     question = db.relationship('Question', backref='notes')
 
@@ -249,8 +418,10 @@ class Notification(db.Model):
     __tablename__ = 'Notifications'
     NotificationId = db.Column(db.Integer, primary_key=True)
     UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId'))
+    QuestionId = db.Column(db.Integer, db.ForeignKey('Questions.QuestionId'), nullable=True)
     NotificationType = db.Column(db.String(50))
     Schedule = db.Column(db.DateTime)
+    IsRead = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     
     user = db.relationship('User', backref='notifications')
 
@@ -258,11 +429,24 @@ class PasswordResetToken(db.Model):
     __tablename__ = 'PasswordResetTokens'
     TokenId = db.Column(db.Integer, primary_key=True)
     UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId'), nullable=False)
-    Token = db.Column(db.String(100), unique=True, nullable=False)
+    # Store only a one-way digest. The raw capability is sent to the user once.
+    TokenDigest = db.Column(db.String(64), unique=True, nullable=False)
     ExpiresAt = db.Column(db.DateTime, nullable=False)
     IsUsed = db.Column(db.Boolean, default=False)
     
     user = db.relationship('User', backref='password_reset_tokens')
+
+
+class RecoveryJob(db.Model):
+    __tablename__ = 'RecoveryJobs'
+    JobId = db.Column(db.Integer, primary_key=True)
+    Email = db.Column(db.String(320), nullable=True)
+    Origin = db.Column(db.String(255), nullable=False)
+    Status = db.Column(db.String(16), nullable=False, default='queued')
+    CreatedAt = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    ClaimedAt = db.Column(db.DateTime, nullable=True)
+    FinishedAt = db.Column(db.DateTime, nullable=True)
+    __table_args__ = (db.Index('ix_recovery_jobs_status_created', 'Status', 'CreatedAt'),)
 
 class TedTalk(db.Model):
     __tablename__ = 'TedTalks'
@@ -274,7 +458,8 @@ class TedTalk(db.Model):
     Duration = db.Column(db.String(50))
     Category = db.Column(db.String(100))
     IsWatched = db.Column(db.Boolean, default=False)
-    UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId'), nullable=False)
+    # Legacy global TED talks have no owner; user-scoped rows keep their FK.
+    UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId'), nullable=True)
     user = db.relationship('User', backref='ted_talks')
 
 class Book(db.Model):
@@ -424,7 +609,7 @@ def _generate_solution_steps(subject, topic, difficulty):
 
 def _generate_similar_questions_gemini(original_text, count=1, image_path=None):
     try:
-        model = genai.GenerativeModel('gemini-flash-lite-latest')
+        client = _gemini_client()
         
         prompt = f"""
         Aşağıdaki eğitim içeriğini derinlemesine analiz et. 
@@ -455,13 +640,13 @@ def _generate_similar_questions_gemini(original_text, count=1, image_path=None):
                 img = PIL.Image.open(image_path)
                 content_parts.append(img)
             except Exception as img_err:
-                print(f"Image Load Error: {img_err}")
+                app.logger.warning("Gemini input image could not be opened (%s)", type(img_err).__name__)
         
-        response = model.generate_content(content_parts)
+        response = _generate_gemini_content(client, model='gemini-flash-lite-latest', contents=content_parts, config={'http_options': {'timeout': 15_000}})
         try:
             raw_text = response.text.strip()
         except Exception as text_err:
-            print(f"Gemini Text read error: {text_err}")
+            app.logger.warning("Gemini response text unavailable (%s)", type(text_err).__name__)
             return []
 
         # JSON temizleme (Markdown ve ekstra metinleri ayikla)
@@ -483,18 +668,36 @@ def _generate_similar_questions_gemini(original_text, count=1, image_path=None):
                             return val
                 return []
             except Exception as json_err:
-                print(f"JSON load error: {json_err}. Raw text: {raw_text[:200]}")
+                app.logger.warning("Gemini response JSON was invalid (%s)", type(json_err).__name__)
                 return []
         else:
-            print(f"No JSON found in response: {raw_text}")
+            app.logger.warning("Gemini response did not contain JSON")
             return []
     except Exception as e:
-        print(f"Gemini Error: {e}")
+        app.logger.warning("Gemini similar-question generation failed (%s)", type(e).__name__)
         return []
+
+def _short_rows(items):
+    if not isinstance(items, list):
+        return []
+    rows = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        q = item.get('new_question') or item.get('questionText')
+        steps = item.get('solution_steps') or item.get('steps')
+        ans = item.get('final_answer') or item.get('finalAnswer')
+        if not (isinstance(q, str) and q.strip() and isinstance(ans, str) and ans.strip()
+                and isinstance(steps, list) and steps and all(isinstance(t,str) for t in steps)):
+            continue
+        rows.append(dict(questionText=q, steps=steps, finalAnswer=ans[:500],
+                         voiceover=str(item.get('voiceover') or '')))
+    return rows
+
 
 def _generate_similar_questions(subject, topic, difficulty, original_text="", count=2, image_path=None):
     # Gemini ile uretmeyi dene
-    gemini_results = _generate_similar_questions_gemini(original_text, count, image_path)
+    gemini_results = _short_rows(_generate_similar_questions_gemini(original_text, count, image_path))
     if gemini_results:
         return gemini_results
     
@@ -639,17 +842,94 @@ def create_categories():
         print("Kategoriler başarıyla oluşturuldu.")
     except Exception as e:
         db.session.rollback()
-        print(f"Kategori oluşturma hatası: {str(e)}")
+        print(f"Kategori oluşturma hatası: {type(e).__name__}")
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    if not isinstance(user_id, str) or not re.fullmatch(r'[0-9]{1,10}\.[a-f0-9]{64}', user_id):
+        return None
+    user = db.session.get(User, int(user_id.partition('.')[0]))
+    return user if user and secrets.compare_digest(user_id, user.get_id()) else None
 
 # Routes
 @app.route('/welcome')
 def welcome():
     return render_template('welcome_new.html')
 
+
+@app.route('/api/csrf-token', methods=['GET'])
+def api_csrf_token():
+    """Bootstrap a session-bound CSRF token for browser and native API clients."""
+    from flask_wtf.csrf import generate_csrf
+    return jsonify({'csrf_token': generate_csrf()})
+
+@app.get('/private/question-images/<int:user_id>/<filename>')
+@login_required
+def serve_private_question_image(user_id, filename):
+    if current_user.UserId != user_id:
+        abort(404)
+    return send_from_directory(os.path.join(QUESTION_UPLOAD_DIR, str(user_id)), filename,
+                               mimetype='image/jpeg', conditional=True, max_age=0)
+
+@app.get('/private/legacy-question-images/<int:question_id>')
+@login_required
+def serve_legacy_question_image(question_id):
+    """Serve existing legacy uploads only to the unique question owner; never rewrite them."""
+    import stat
+    question = db.session.get(Question, question_id)
+    if question is None or question.UserId != current_user.UserId:
+        abort(404)
+    stored = question.ImagePath or question.PhotoPath
+    if not isinstance(stored, str):
+        abort(404)
+    normalized = stored.replace('\\', '/')
+    parts = normalized.split('/')
+    if len(parts) != 2 or parts[0] != 'uploads' or parts[1] in ('', '.', '..') or '\x00' in parts[1]:
+        abort(404)
+    name = parts[1]
+    content_types = {'.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
+                     '.webp':'image/webp', '.gif':'image/gif', '.bmp':'image/bmp'}
+    mime = content_types.get(os.path.splitext(name)[1].lower())
+    if mime is None:
+        abort(404)
+    variants = [normalized, normalized.replace('/', '\\')]
+    shared = Question.query.filter(Question.UserId != current_user.UserId,
+        or_(Question.ImagePath.in_(variants), Question.PhotoPath.in_(variants))).first()
+    if shared is not None:
+        abort(404)
+    directory_fd = None
+    file_fd = None
+    try:
+        directory_fd = os.open(os.path.join(app.static_folder, 'uploads'),
+                               os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+        if not stat.S_ISREG(os.fstat(file_fd).st_mode):
+            abort(404)
+        file_handle = os.fdopen(file_fd, 'rb')
+        file_fd = None
+        try:
+            response = send_file(file_handle, mimetype=mime, download_name=name, conditional=False)
+        except Exception:
+            file_handle.close()
+            raise
+        response.headers['Cache-Control'] = 'private, no-store'
+        response.call_on_close(file_handle.close)
+        return response
+    except (OSError, ValueError):
+        abort(404)
+    finally:
+        if file_fd is not None:
+            os.close(file_fd)
+        if directory_fd is not None:
+            os.close(directory_fd)
+
+@app.get('/private/shorts-images/<int:user_id>/<filename>')
+@login_required
+def serve_private_short_image(user_id, filename):
+    if current_user.UserId != user_id:
+        abort(404)
+    return send_from_directory(os.path.join(SHORTS_UPLOAD_DIR, str(user_id)), filename,
+                               mimetype='image/jpeg', conditional=True, max_age=0)
 
 @app.route('/api/check_session', methods=['GET'])
 def check_session():
@@ -689,25 +969,25 @@ def api_notifications():
         Question.IsCompleted == False,
         Question.IsHidden == False,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) == today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) == today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) == today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) == today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) == today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) == today)
         )
     ).all()
 
     # 2) Geçmiş Sorular
     past_questions = Question.query.filter(
         Question.UserId == target_user_id,
-        Question.IsCompleted == False,
+        Question.IsCompleted == False, Question.IsHidden == False,
         Question.RepeatCount < 3,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) < today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) < today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) < today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) < today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) < today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) < today)
         )
     ).all()
 
@@ -716,7 +996,7 @@ def api_notifications():
     past_count = len(past_questions)
     pending_count = today_count + past_count
     
-    total_questions = Question.query.filter_by(UserId=target_user_id, IsHidden=False).count()
+    total_questions = Question.query.with_entities(Question.QuestionId).filter_by(UserId=target_user_id, IsHidden=False).count()
     
     if total_questions > 0:
         completion_rate = int(((total_questions - pending_count) / total_questions) * 100)
@@ -749,7 +1029,7 @@ def api_notifications():
 def api_today_questions():
     """
     Mobil uygulama için bugünün soruları listesi.
-    Oturum açık değilse 'ahmet' kullanıcısının verilerini döner (Test kolaylığı için).
+    Yalnızca oturum sahibinin kayıtlarını döndürür.
     """
     today = datetime.now().date()
     
@@ -760,28 +1040,28 @@ def api_today_questions():
     target_user_id = current_user.UserId
 
     # Bugünün Soruları Sorgusu (Vadesi bugün veya geçmişte olanlar)
-    today_questions = Question.query.filter(
+    today_questions = Question.query.options(db.joinedload(Question.category)).filter(
         Question.UserId == target_user_id,
         Question.IsCompleted == False,
         Question.IsHidden == False,
         db.or_(
-            db.and_(Question.RepeatCount == 0, db.func.cast(Question.Repeat1Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 1, db.func.cast(Question.Repeat2Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 2, db.func.cast(Question.Repeat3Date, db.Date) == today)
+            db.and_(Question.RepeatCount == 0, _date_only_expr(Question.Repeat1Date) == today),
+            db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat2Date) == today),
+            db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat3Date) == today)
         )
     ).all()
 
     # Geçmiş Sorular Sorgusu
-    past_questions = Question.query.filter(
+    past_questions = Question.query.options(db.joinedload(Question.category)).filter(
         Question.UserId == target_user_id,
-        Question.IsCompleted == False,
+        Question.IsCompleted == False, Question.IsHidden == False,
         Question.RepeatCount < 3,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) < today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) < today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) < today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) < today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) < today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) < today)
         )
     ).order_by(Question.Repeat1Date.desc()).all()
 
@@ -792,13 +1072,13 @@ def api_today_questions():
             "topic": q.topic,
             "category": q.category.Name if q.category else "Genel",
             "difficulty": q.difficulty,
-            "image": q.ImagePath or q.PhotoPath,
+            "image": question_image_url(q),
             "repeat_count": q.RepeatCount,
             "created_at": q.created_at.strftime('%d.%m.%Y') if q.created_at else None
         }
 
     # Performans Analizi
-    total_q_count = Question.query.filter_by(UserId=target_user_id, IsHidden=False).count()
+    total_q_count = Question.query.with_entities(Question.QuestionId).filter_by(UserId=target_user_id, IsHidden=False).count()
     pending_count = len(today_questions) + len(past_questions)
     
     if total_q_count > 0:
@@ -813,12 +1093,12 @@ def api_today_questions():
     else: performance_grade = 'D'
 
     # Bugün zaten çözülmüş soruları say
-    solved_today_count = Question.query.filter(
-        Question.UserId == target_user_id,
+    solved_today_count = Question.query.with_entities(Question.QuestionId).filter(
+        Question.UserId == target_user_id, Question.IsHidden == False,
         db.or_(
-            db.and_(Question.RepeatCount == 1, db.func.cast(Question.Repeat1Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 2, db.func.cast(Question.Repeat2Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 3, db.func.cast(Question.Repeat3Date, db.Date) == today)
+            db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat1Date) == today),
+            db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat2Date) == today),
+            db.and_(Question.RepeatCount == 3, _date_only_expr(Question.Repeat3Date) == today)
         )
     ).count()
 
@@ -844,29 +1124,25 @@ def get_ai_shorts_videos():
     
     # Eger hic yoksa veya havuz degistiyse yeni uretim yapalim
     # Not: Kullanıcı "yenile" butonuna basarsa burası tetiklenebilir (ileride eklenebilir)
-    if len(stored_shorts) < 2:
+    if not stored_shorts:
         print(f"DEBUG: Generating new shorts for user {current_user.UserId}")
         # Soru havuzundan en yeni 20 soruyu analiz yap (oncelikli olarak yeni eklenenler gelsin)
-        user_questions = Question.query.filter_by(UserId=current_user.UserId).order_by(Question.QuestionId.desc()).limit(20).all()
+        user_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False).order_by(Question.QuestionId.desc()).limit(20).all()
         if user_questions:
             # Rastgele bir referans soru secelim
             ref_q = random.choice(user_questions)
             ref_subject = ref_q.category.Name if ref_q.category else "Genel"
             ref_topic = ref_q.topic or "Genel"
-            ref_content = ref_q.content
+            ref_content = ref_q.learning_text
             
             # Görsel yolunu belirle
             image_path = None
             raw_path = ref_q.ImagePath or ref_q.PhotoPath
-            if raw_path:
-                # Path normalization: static/ ekle veya absolute yap
-                if raw_path.startswith('uploads/'):
-                    image_path = os.path.join(app.root_path, 'static', raw_path)
-                elif raw_path.startswith('static/uploads/'):
-                    image_path = os.path.join(app.root_path, raw_path)
-            
-            print(f"DEBUG: Reference question ID: {ref_q.QuestionId}, Subject: {ref_subject}, Image: {image_path}")
-            
+            if raw_path and re.fullmatch(r'private/[0-9a-f]{32}\.jpg', raw_path):
+                candidate = os.path.join(QUESTION_UPLOAD_DIR, str(current_user.UserId), os.path.basename(raw_path))
+                if os.path.isfile(candidate):
+                    image_path = candidate
+
             # Bu sorudan esinlenerek Gemini ile benzer sorular uret
             similar_data = _generate_similar_questions(
                 ref_subject, 
@@ -900,8 +1176,8 @@ def get_ai_shorts_videos():
                 print(f"DEBUG: Successfully generated {len(similar_data)} shorts")
             else:
                 print("DEBUG: Gemini failed to generate similar questions")
-                # Guncel listeyi tekrar cek
-                stored_shorts = AIShort.query.filter_by(UserId=current_user.UserId).order_by(AIShort.CreatedAt.desc()).all()
+            # Fetch the committed rows immediately.
+            stored_shorts = AIShort.query.filter_by(UserId=current_user.UserId).order_by(AIShort.CreatedAt.desc()).all()
 
     videos = []
     for s in stored_shorts:
@@ -929,10 +1205,11 @@ def clear_ai_shorts():
         print(f"DEBUG: Clearing shorts for user {current_user.UserId}")
         AIShort.query.filter_by(UserId=current_user.UserId).delete()
         db.session.commit()
+        AI_SHORTS_STORE[:] = [v for v in AI_SHORTS_STORE if v.get('_owner_user_id') != current_user.UserId]
         return jsonify({"success": True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({"success": False, "error": str(e)})
+        return jsonify({"success": False, "error": 'İşlem tamamlanamadı.'})
 
 
 # ─── TYT/AYT Shorts Feed API ──────────────────────────────────────────────────
@@ -1088,7 +1365,7 @@ def _gemini_pick_tyt_topic(question_text: str, question_topic: str, category: st
     Returns: {category, sub_topic, title}
     """
     try:
-        model = genai.GenerativeModel('gemini-flash-lite-latest')
+        client = _gemini_client()
         prompt = f"""
 Bir Türk lise öğrencisinin TYT/AYT sınavına hazırlık sorusu:
 Soru: "{question_text[:300] if question_text else ''}"
@@ -1103,7 +1380,7 @@ Bu soruya en uygun kısa YouTube video için şu JSON'u üret:
 }}
 Sadece JSON döndür, başka hiçbir şey yazma.
 """
-        resp = model.generate_content(prompt)
+        resp = _generate_gemini_content(client, model='gemini-flash-lite-latest', contents=prompt, config={'http_options': {'timeout': 10_000}})
         text = resp.text.strip()
         import re as _re
         m = _re.search(r'\{.*\}', text, _re.DOTALL)
@@ -1174,7 +1451,7 @@ def _youtube_search_tyt(query: str, max_results: int = 15) -> list:
         print(f"[YT API] Found {len(videos)} videos for: {query[:60]}")
         return videos
     except Exception as e:
-        print(f"[YT API Error] {e}")
+        print(f"[YT API Error] {type(e).__name__}")
         return []
 
 
@@ -1202,7 +1479,10 @@ def api_generate_shorts():
     """
     import time as _time
     payload = request.get_json(silent=True) or {}
-    requested_topic = payload.get('topic', 'Tümü').strip()
+    requested_topic = payload.get('topic', 'Tümü') if isinstance(payload, dict) else None
+    if not isinstance(requested_topic, str) or not 1 <= len(requested_topic.strip()) <= 100:
+        return jsonify(success=False, error='Geçersiz konu.'), 400
+    requested_topic = requested_topic.strip()
 
     chosen_category = requested_topic if requested_topic != 'Tümü' else 'Matematik'
     ai_title = None
@@ -1240,7 +1520,7 @@ def api_generate_shorts():
                 ref_cat = ref_q.category.Name if ref_q.category else chosen_category
 
                 gem = _gemini_pick_tyt_topic(
-                    ref_q.content or '',
+                    ref_q.learning_text or '',
                     ref_q.topic or '',
                     ref_cat
                 )
@@ -1248,7 +1528,7 @@ def api_generate_shorts():
                 sub_topic = gem.get("sub_topic") or ref_q.topic or ref_cat
                 ai_title = gem.get("title")
         except Exception as e:
-            print(f"[Shorts] Topic resolve error: {e}")
+            print(f"[Shorts] Topic resolve error: {type(e).__name__}")
 
     # ── 1. ÖNCE: YouTube API ile gerçek TYT videosu ara ─────────────────────
     st = sub_topic or chosen_category
@@ -1292,7 +1572,8 @@ def api_generate_shorts():
 @login_required
 def generate_ai_question():
     payload = request.get_json(silent=True) or {}
-    original_text = payload.get('question_text', '').strip()
+    original_text = payload.get('question_text') if isinstance(payload, dict) else None
+    original_text = original_text.strip() if isinstance(original_text, str) else ''
     if not original_text:
         return jsonify({"error": "Soru metni gerekli."}), 400
     
@@ -1303,6 +1584,7 @@ def generate_ai_question():
     return jsonify({"generated": results[0]})
 
 @app.route('/api/shorts/upload', methods=['POST'])
+@login_required
 def upload_ai_short_question():
     question_text = request.form.get('question_text', '').strip()
     file = request.files.get('question_image')
@@ -1312,11 +1594,23 @@ def upload_ai_short_question():
 
     uploaded_image_url = None
     if file and file.filename:
-        safe_name = secure_filename(file.filename)
-        unique_name = f"{uuid.uuid4().hex}_{safe_name}"
-        save_path = os.path.join(SHORTS_UPLOAD_DIR, unique_name)
-        file.save(save_path)
-        uploaded_image_url = url_for('static', filename=f'uploads/shorts/{unique_name}')
+        allowed_extensions = {'png', 'jpg', 'jpeg', 'webp'}
+        ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+        if ext not in allowed_extensions:
+            return jsonify({"error": "Yalnızca PNG, JPG veya WEBP görselleri yüklenebilir."}), 400
+        try:
+            image = PIL.Image.open(file.stream)
+            image.verify()
+            file.stream.seek(0)
+            image = PIL.Image.open(file.stream).convert('RGB')
+        except Exception:
+            return jsonify({"error": "Yüklenen görsel okunamadı."}), 400
+        unique_name = f"{uuid.uuid4().hex}.jpg"
+        user_dir = os.path.join(SHORTS_UPLOAD_DIR, str(current_user.UserId))
+        os.makedirs(user_dir, exist_ok=True)
+        image.save(os.path.join(user_dir, unique_name), format='JPEG', quality=88, optimize=True)
+        uploaded_image_url = url_for('serve_private_short_image', user_id=current_user.UserId,
+                                     filename=unique_name)
 
     basis_text = question_text if question_text else (file.filename if file else "")
     subject, topic = _detect_subject_topic(basis_text)
@@ -1324,12 +1618,18 @@ def upload_ai_short_question():
     steps = _generate_solution_steps(subject, topic, difficulty)
     
     # Birden fazla benzer soru uretelim
-    similar_data = _generate_similar_questions(subject, topic, difficulty, question_text, count=3)
+    image_path = os.path.join(user_dir, unique_name) if uploaded_image_url else None
+    similar_data = _generate_similar_questions(subject, topic, difficulty, question_text, count=3, image_path=image_path)
+    if not similar_data:
+        if image_path:
+            os.unlink(image_path)
+        return jsonify(error='İçerik üretilemedi.'), 502
 
     new_videos = []
     for item in similar_data:
         new_video = {
             "id": uuid.uuid4().hex,
+            "_owner_user_id": current_user.UserId,
             "questionText": item["questionText"],
             "sourceQuestionText": question_text if question_text else "Gorsel soru yüklendi",
             "questionImage": None,
@@ -1348,16 +1648,29 @@ def upload_ai_short_question():
             "createdAt": datetime.utcnow().isoformat(),
         }
         AI_SHORTS_STORE.insert(0, new_video)
-        new_videos.append(new_video)
+        new_videos.append({key: value for key, value in new_video.items() if not key.startswith('_')})
 
     return jsonify({"video": new_videos[0], "all_generated": new_videos})
 
 @app.route('/api/shorts/<video_id>/action', methods=['POST'])
+@login_required
 def update_ai_short_action(video_id):
     payload = request.get_json(silent=True) or {}
-    action = payload.get('action')
+    action = payload.get('action') if isinstance(payload, dict) else None
+    if video_id.isdecimal() and len(video_id) <= 9:
+        saved = AIShort.query.filter_by(UserId=current_user.UserId, ShortId=int(video_id)).first()
+        if not saved:
+            return jsonify(error='Video bulunamadı.'), 404
+        if action == 'like':
+            saved.Likes = AIShort.Likes + 1
+        elif action == 'bookmark':
+            saved.IsBookmarked = not saved.IsBookmarked
+        else:
+            return jsonify(error='Geçersiz işlem.'), 400
+        db.session.commit()
+        return jsonify(video=dict(id=video_id, likes=saved.Likes, bookmarked=saved.IsBookmarked))
     video = next((v for v in AI_SHORTS_STORE if v["id"] == video_id), None)
-    if not video:
+    if not video or video.get('_owner_user_id') != current_user.UserId:
         return jsonify({"error": "Video bulunamadi."}), 404
 
     if action == 'like':
@@ -1369,21 +1682,12 @@ def update_ai_short_action(video_id):
     else:
         return jsonify({"error": "Gecersiz aksiyon."}), 400
 
-    return jsonify({"video": video})
+    return jsonify({"video": {key: value for key, value in video.items() if not key.startswith('_')}})
 
 @app.route('/logo.png')
 def logo_image():
-    # Browser'da `file:///...` engellenebildiği için, görseli HTTP üzerinden servis ediyoruz.
-    temp_logo_path = r"C:\Users\kevse\AppData\Local\Temp\62978a70-5105-4047-aff6-80614bd1c953_stitch_advanced_study_question_tracker.zip.953\screen.png"
-    if os.path.exists(temp_logo_path):
-        return send_file(temp_logo_path, mimetype='image/png')
+    return send_file(os.path.join(app.root_path, 'static', 'images', 'user_logo_exact.png'), mimetype='image/png')
 
-    # Temp görseli silinmişse, statik klasördeki fallback'i göster.
-    fallback_logo_path = os.path.join(app.root_path, 'static', 'uploads', '20260427_215602_logo.png')
-    if os.path.exists(fallback_logo_path):
-        return send_file(fallback_logo_path, mimetype='image/png')
-
-    return ("Logo bulunamadı.", 404)
 
 @app.route('/privacy')
 def privacy():
@@ -1399,7 +1703,11 @@ def support():
 
 @app.route('/research')
 def research():
-    return render_template('research.html')
+    if not (app.testing and app.config.get('RESEARCH_PREVIEW')):
+        abort(404)
+    with open(os.path.join(app.root_path, 'data', 'research_summary.json'), encoding='utf-8') as summary_file:
+        summary = json.load(summary_file)
+    return render_template('research.html', summary=summary)
 
 @app.route('/notifications')
 @login_required
@@ -1413,25 +1721,25 @@ def notifications():
         Question.IsCompleted == False,
         Question.IsHidden == False,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) == today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) == today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) == today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) == today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) == today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) == today)
         )
     ).all()
 
     # Geçmiş Sorular
     past_questions = Question.query.filter(
         Question.UserId == current_user.UserId,
-        Question.IsCompleted == False,
+        Question.IsCompleted == False, Question.IsHidden == False,
         Question.RepeatCount < 3,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) < today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) < today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) < today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) < today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) < today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) < today)
         )
     ).order_by(Question.Repeat1Date.desc()).all()
 
@@ -1444,7 +1752,7 @@ def notifications():
                 "topic": q.topic,
                 "category": q.category.Name if q.category else "Genel",
                 "difficulty": q.difficulty,
-                "image": q.ImagePath or q.PhotoPath,
+                "image": question_image_url(q),
                 "repeat_count": q.RepeatCount,
                 "created_at": q.created_at.strftime('%d.%m.%Y') if q.created_at else None
             }
@@ -1487,7 +1795,7 @@ def notifications():
 
     # Haftalık Performans Analizi için dinamik hesaplama
     pending_count = len(today_questions) + len(past_questions)
-    total_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False).count()
+    total_questions = Question.query.with_entities(Question.QuestionId).filter_by(UserId=current_user.UserId, IsHidden=False).count()
     
     if total_questions > 0:
         completion_rate = int(((total_questions - pending_count) / total_questions) * 100)
@@ -1522,11 +1830,25 @@ def notifications():
 @app.route('/mark_notification_read/<int:notification_id>', methods=['POST'])
 @login_required
 def mark_notification_read(notification_id):
-    # ... existing code ...
-    pass
+    notification = Notification.query.filter_by(
+        NotificationId=notification_id,
+        UserId=current_user.UserId,
+    ).first()
+    if notification is None:
+        return jsonify({'success': False, 'error': 'Bildirim bulunamadı.'}), 404
+
+    if not notification.IsRead:
+        notification.IsRead = True
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('Notification read state could not be saved')
+            return jsonify({'success': False, 'error': 'Bildirim durumu kaydedilemedi.'}), 500
+
+    return jsonify({'success': True, 'notification_id': notification.NotificationId, 'is_read': True})
 
 @app.route('/today_questions')
-@csrf.exempt
 @login_required
 def today_questions():
     today = datetime.now().date()
@@ -1537,20 +1859,20 @@ def today_questions():
         Question.IsCompleted == False,
         Question.IsHidden == False,
         db.or_(
-            db.and_(Question.RepeatCount == 0, db.cast(Question.Repeat1Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 1, db.cast(Question.Repeat2Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 2, db.cast(Question.Repeat3Date, db.Date) == today)
+            db.and_(Question.RepeatCount == 0, _date_only_expr(Question.Repeat1Date) == today),
+            db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat2Date) == today),
+            db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat3Date) == today)
         )
     ).all()
 
     # 2. Bugün zaten çözülmüş (tekrarı ilerletilmiş) soruları say
     # Tekrar tarihi bugün olan ve RepeatCount'u artmış soruları buluyoruz
-    solved_today_count = Question.query.filter(
-        Question.UserId == current_user.UserId,
+    solved_today_count = Question.query.with_entities(Question.QuestionId).filter(
+        Question.UserId == current_user.UserId, Question.IsHidden == False,
         db.or_(
-            db.and_(Question.RepeatCount == 1, db.cast(Question.Repeat1Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 2, db.cast(Question.Repeat2Date, db.Date) == today),
-            db.and_(Question.RepeatCount == 3, db.cast(Question.Repeat3Date, db.Date) == today)
+            db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat1Date) == today),
+            db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat2Date) == today),
+            db.and_(Question.RepeatCount == 3, _date_only_expr(Question.Repeat3Date) == today)
         )
     ).count()
 
@@ -1561,24 +1883,22 @@ def today_questions():
 
 @app.route('/past_questions')
 def past_questions():
-    print(f"DEBUG: /past_questions request headers: {request.headers}")
-    print(f"DEBUG: /past_questions current_user authenticated: {current_user.is_authenticated}")
     if not current_user.is_authenticated:
         if request.is_json or 'application/json' in request.headers.get('Accept', ''):
             return jsonify({"success": False, "message": "Oturum açmanız gerekiyor."}), 401
         return redirect(url_for('login'))
     today = datetime.now().date()
     # Tekrar tarihi bugün veya öncesi olup, tekrar tarihi gününde tamamlanmamış sorular
-    questions = Question.query.filter(
+    questions = Question.query.options(db.joinedload(Question.category)).filter(
         Question.UserId == current_user.UserId,
-        Question.IsCompleted == False,
+        Question.IsCompleted == False, Question.IsHidden == False,
         Question.RepeatCount < 3,
         (
-            (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) < today)
+            (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) < today)
             |
-            (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) < today)
+            (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) < today)
             |
-            (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) < today)
+            (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) < today)
         )
     ).order_by(Question.Repeat1Date.desc()).all()
     # Eğer mobil uygulama JSON istiyorsa
@@ -1595,7 +1915,7 @@ def past_questions():
                 "topic": q.topic,
                 "category": q.category.Name if q.category else "Genel",
                 "difficulty": q.difficulty,
-                "image": q.ImagePath or q.PhotoPath,
+                "image": question_image_url(q),
                 "repeat_count": q.RepeatCount,
                 "created_at": q.created_at.strftime('%d.%m.%Y') if q.created_at else "Bilinmiyor",
                 "delay_days": delay_days
@@ -1615,8 +1935,8 @@ def reminders():
     today = datetime.now().date()
     questions = Question.query.filter(
         Question.UserId == current_user.UserId,
-        db.text("CAST([Questions].[Repeat1Date] AS DATE) > :today"),
-        Question.IsCompleted == False,
+        db.text('CAST("Questions"."Repeat1Date" AS DATE) > :today'),
+        Question.IsCompleted == False, Question.IsHidden == False,
         Question.RepeatCount < 3
     ).params(today=today).order_by(Question.Repeat1Date).all()
     
@@ -1624,7 +1944,67 @@ def reminders():
     return render_template('reminders.html', questions=questions, categories=categories, section='takipsistemi', show_sidebar=True)
 
 @app.route('/set_reminder/<int:question_id>', methods=['POST'])
-# ... existing code ...
+@login_required
+def set_reminder(question_id):
+    """Create one active reminder for a question owned by the current user."""
+    wants_json = request.is_json or 'application/json' in request.headers.get('Accept', '')
+    data = request.get_json(silent=True) if request.is_json else request.form
+    if data is None or (request.is_json and not isinstance(data, dict)):
+        message = 'Geçerli bir hatırlatıcı bilgisi gönderin.'
+        return (jsonify({'success': False, 'error': message}), 400) if wants_json else (flash(message, 'error') or redirect(url_for('reminders')))
+
+    question = Question.query.filter_by(
+        QuestionId=question_id,
+        UserId=current_user.UserId,
+    ).first()
+    if question is None:
+        message = 'Soru bulunamadı.'
+        return (jsonify({'success': False, 'error': message}), 404) if wants_json else (flash(message, 'error') or redirect(url_for('reminders')))
+
+    frequency = data.get('frequency')
+    time_text = data.get('time')
+    if (not isinstance(frequency, str)
+            or frequency not in {'daily', 'weekly', 'monthly'}
+            or not isinstance(time_text, str)
+            or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', time_text)):
+        message = 'Geçerli bir sıklık ve HH:MM biçiminde saat girin.'
+        return (jsonify({'success': False, 'error': message}), 400) if wants_json else (flash(message, 'error') or redirect(url_for('reminders')))
+
+    try:
+        reminder_time = datetime.strptime(time_text, '%H:%M').time()
+    except ValueError:
+        message = 'Saat HH:MM biçiminde olmalıdır.'
+        return (jsonify({'success': False, 'error': message}), 400) if wants_json else (flash(message, 'error') or redirect(url_for('reminders')))
+
+    existing = Reminder.query.filter_by(
+        UserId=current_user.UserId,
+        QuestionId=question_id,
+        Frequency=frequency,
+        Time=reminder_time,
+        IsActive=True,
+    ).first()
+    if existing:
+        payload = {'success': True, 'reminder_id': existing.ReminderId, 'already_exists': True}
+        return jsonify(payload) if wants_json else (flash('Bu hatırlatıcı zaten etkin.', 'info') or redirect(url_for('reminders')))
+
+    reminder = Reminder(
+        UserId=current_user.UserId,
+        QuestionId=question_id,
+        Frequency=frequency,
+        Time=reminder_time,
+        IsActive=True,
+    )
+    db.session.add(reminder)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception('Reminder could not be saved')
+        message = 'Hatırlatıcı kaydedilemedi.'
+        return (jsonify({'success': False, 'error': message}), 500) if wants_json else (flash(message, 'error') or redirect(url_for('reminders')))
+
+    payload = {'success': True, 'reminder_id': reminder.ReminderId, 'already_exists': False}
+    return jsonify(payload) if wants_json else (flash('Hatırlatıcı oluşturuldu.', 'success') or redirect(url_for('reminders')))
 
 @app.route('/')
 def index():
@@ -1634,48 +2014,41 @@ def index():
     from datetime import datetime, timedelta
     
     # 1. Genel İstatistikler
-    total_q = Question.query.filter_by(UserId=current_user.UserId).count()
-    completed_q = Question.query.filter_by(UserId=current_user.UserId, IsCompleted=True).count()
+    total_q = Question.query.with_entities(Question.QuestionId).filter_by(IsHidden=False, UserId=current_user.UserId).count()
+    completed_q = Question.query.with_entities(Question.QuestionId).filter_by(IsHidden=False, UserId=current_user.UserId, IsCompleted=True).count()
     accuracy = round((completed_q / total_q * 100), 1) if total_q > 0 else 0
     
-    # 2. Sınav Geri Sayımı (YKS 2026 - 20 Haziran 10:15)
-    exam_date = datetime(2026, 6, 20, 10, 15)
-    now = datetime.now()
-    diff = exam_date - now
-    days_left = (exam_date.date() - now.date()).days
-    countdown = {
-        'days': max(0, days_left),
-        'hours': max(0, diff.seconds // 3600) if diff.total_seconds() > 0 else 0,
-        'mins': max(0, (diff.seconds // 60) % 60) if diff.total_seconds() > 0 else 0
-    }
-
     # 3. Haftalık Aktivite (Son 7 gün)
     from sqlalchemy import func
+    # SQL Server supports CAST(datetime AS DATE), but SQLite's CAST behavior
+    # does not return a date value and SQLAlchemy's Date processor then raises
+    # on dashboard rendering. Use each dialect's date extraction explicitly.
+    date_expression = (func.date(Question.created_at) if db.engine.dialect.name == 'sqlite'
+                       else func.cast(Question.created_at, db.Date))
     activity_data = db.session.query(
-        func.cast(Question.created_at, db.Date).label('date'),
+        date_expression.label('date'),
         func.count('*').label('count')
     ).filter(
         Question.UserId == current_user.UserId,
-        Question.created_at >= (datetime.now() - timedelta(days=7))
-    ).group_by(func.cast(Question.created_at, db.Date)).all()
+        Question.IsHidden == False, Question.created_at >= datetime.utcnow().date() - timedelta(days=6)
+    ).group_by(date_expression).all()
     
     days_map = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
     weekly_activity = []
     for i in range(6, -1, -1):
-        d = (datetime.now() - timedelta(days=i)).date()
+        d = (datetime.utcnow() - timedelta(days=i)).date()
         day_name = days_map[d.weekday()]
-        count = next((act.count for act in activity_data if act.date == d), 0)
+        count = next((act.count for act in activity_data
+                      if (act.date == d.isoformat() if isinstance(act.date, str) else act.date == d)), 0)
         weekly_activity.append({'day': day_name, 'count': count})
 
     categories = Category.query.all()
+    counts = dict(db.session.query(Question.CategoryId,func.count(Question.QuestionId))
+                  .filter(Question.UserId == current_user.UserId, Question.IsHidden == False)
+                  .group_by(Question.CategoryId).all())
     for category in categories:
-        category.question_count = Question.query.filter_by(
-            UserId=current_user.UserId,
-            CategoryId=category.CategoryId,
-            IsHidden=False
-        ).count()
-        
-    recent_questions = Question.query.filter_by(UserId=current_user.UserId).order_by(Question.created_at.desc()).limit(5).all()
+        category.question_count = counts.get(category.CategoryId,0)
+    recent_questions = Question.query.filter_by(IsHidden=False, UserId=current_user.UserId).order_by(Question.created_at.desc()).limit(5).all()
     
     # Günlük Motivasyon Sözleri
     motivation_messages = [
@@ -1694,7 +2067,7 @@ def index():
                            total_questions=total_q,
                            completed_questions=completed_q,
                            accuracy=accuracy,
-                           countdown=countdown,
+
                            weekly_activity=weekly_activity,
                            categories=categories,
                            recent_questions=recent_questions,
@@ -1733,7 +2106,7 @@ def index():
     # Kategorileri ve her kategorinin soru sayısını getir
     categories = Category.query.filter(Category.Name != 'İngilizce').all()
     for category in categories:
-        category.question_count = Question.query.filter_by(
+        category.question_count = Question.query.with_entities(Question.QuestionId).filter_by(
             UserId=current_user.UserId,
             CategoryId=category.CategoryId,
             IsHidden=False
@@ -1747,14 +2120,14 @@ def index():
     notifications = []
 
     # 1. Bugünün Soruları
-    today_questions_count = Question.query.filter(
+    today_questions_count = Question.query.with_entities(Question.QuestionId).filter(
         Question.UserId == current_user.UserId,
         Question.IsCompleted == False,
         Question.IsHidden == False,
         or_(
-            and_(Question.Repeat1Date != None, db.func.cast(Question.Repeat1Date, db.Date) == today),
-            and_(Question.Repeat2Date != None, db.func.cast(Question.Repeat2Date, db.Date) == today),
-            and_(Question.Repeat3Date != None, db.func.cast(Question.Repeat3Date, db.Date) == today)
+            and_(Question.Repeat1Date != None, _date_only_expr(Question.Repeat1Date) == today),
+            and_(Question.Repeat2Date != None, _date_only_expr(Question.Repeat2Date) == today),
+            and_(Question.Repeat3Date != None, _date_only_expr(Question.Repeat3Date) == today)
         )
     ).count()
     if today_questions_count > 0:
@@ -1815,7 +2188,7 @@ def index():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for('welcome_options'))
+        return redirect(url_for('index'))
 
     if request.method == 'POST':
         try:
@@ -1838,14 +2211,16 @@ def register():
                 flash('Lütfen tüm zorunlu alanları doldurun.', 'error')
                 return redirect(url_for('register'))
 
-            # Kullanıcı adı kontrolü
-            if User.query.filter_by(UserName=username).first():
-                flash('Bu kullanıcı adı zaten kullanılıyor.', 'error')
+            username, first_name, last_name = username.strip(), first_name.strip(), last_name.strip()
+            email = email.strip().lower()
+            if not all((username, first_name, last_name, security_answer.strip())) or not _valid_email(email):
+                flash('Ad, soyad, kullanıcı adı, güvenlik yanıtı ve e-posta alanlarını kontrol edin.', 'error')
                 return redirect(url_for('register'))
-
-            # E-posta kontrolü
-            if User.query.filter_by(Email=email).first():
-                flash('Bu e-posta adresi zaten kullanılıyor.', 'error')
+            if not _valid_password(password):
+                flash('Şifre 8 ile 256 karakter arasında olmalı.', 'error')
+                return redirect(url_for('register'))
+            if User.query.filter(db.func.lower(User.UserName) == username.lower()).first() or User.query.filter(db.func.lower(User.Email) == email).first():
+                flash('Kullanıcı adı veya e-posta zaten kullanımda.', 'error')
                 return redirect(url_for('register'))
 
             # Şifre kontrolü
@@ -1854,7 +2229,7 @@ def register():
                 return redirect(url_for('register'))
 
             # Şifreyi hashle
-            password_hash = hashlib.sha256(password.encode()).hexdigest()
+            password_hash = _hash_password(password)
 
             # Yeni kullanıcı oluştur
             new_user = User(
@@ -1868,7 +2243,7 @@ def register():
                 Area=area,
                 Aim=aim,
                 SecurityQuestion=security_question,
-                SecurityAnswer=security_answer
+                SecurityAnswer=_hash_password(security_answer)
             )
 
             # Veritabanına kaydet
@@ -1880,50 +2255,46 @@ def register():
 
         except Exception as e:
             db.session.rollback()
-            print(f"Kayıt hatası: {str(e)}")  # Hata logla
+            app.logger.warning("Registration failed")
             flash('Kayıt sırasında bir hata oluştu. Lütfen tekrar deneyin.', 'error')
             return redirect(url_for('register'))
 
     return render_template('register.html', show_sidebar=False)
 
 @app.route('/api/social_login', methods=['POST'])
-@csrf.exempt
 def api_social_login():
     try:
-        data = request.get_json()
-        print(f"DEBUG: Social login request data: {data}")
-        if not data:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
             return jsonify({'success': False, 'error': 'Veri alınamadı'}), 400
             
         provider = data.get('provider')
         token = data.get('token') # Mobilden gelen Google ID Token
-        email = data.get('email')
-        name = data.get('name', 'Sosyal Kullanıcı')
-        
-        # Google Token Doğrulaması
-        if provider == 'Google' and token:
-            print(f"DEBUG: Verifying Google token...")
-            # Google'ın doğrulama endpoint'ine soruyoruz
-            verify_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={token}"
-            response = requests.get(verify_url)
-            
-            if response.status_code == 200:
-                google_data = response.json()
-                email = google_data.get('email')
-                name = google_data.get('name', google_data.get('given_name', name))
-                print(f"DEBUG: Google token verified for {email}")
-            else:
-                print(f"ERROR: Google token verification failed: {response.text}")
-                return jsonify({'success': False, 'error': 'Geçersiz Google oturumu'}), 401
+        audiences = {value.strip() for value in os.getenv("GOOGLE_ID_TOKEN_AUDIENCES", "").split(",") if value.strip()}
+        if provider != 'Google' or not isinstance(token, str) or not token:
+            return jsonify({'success': False, 'error': 'Geçersiz sağlayıcı kimliği'}), 401
+        if not audiences:
+            return jsonify({'success': False, 'error': 'Sosyal giriş yapılandırılmamış'}), 503
+        from google.auth.transport.requests import Request
+        from google.oauth2.id_token import verify_oauth2_token
+
+        try:
+            google_data = verify_oauth2_token(token, Request())
+        except ValueError:
+            return jsonify({'success': False, 'error': 'Geçersiz Google oturumu'}), 401
+
+        email = google_data.get('email')
+        if (google_data.get('aud') not in audiences or google_data.get('email_verified') is not True
+                or not isinstance(email, str) or '@' not in email):
+            return jsonify({'success': False, 'error': 'Google kimliği bu giriş için uygun değil'}), 401
+        name = str(google_data.get('name') or 'Sosyal Kullanıcı')[:50]
         
         if not email:
             return jsonify({'success': False, 'error': 'Email bilgisi alınamadı'}), 400
             
         user = User.query.filter_by(Email=email).first()
-        print(f"DEBUG: Existing user check for {email}: {'Found' if user else 'Not Found'}")
         
         if not user:
-            print(f"DEBUG: Creating new user for {email}")
             username = email.split('@')[0]
             # Kullanıcı adı çakışması kontrolü
             existing_user = User.query.filter_by(UserName=username).first()
@@ -1934,7 +2305,6 @@ def api_social_login():
             if len(username) > 50:
                 username = username[:46] + str(random.randint(1000, 9999))
 
-            print(f"DEBUG: Assigned username: {username}")
                 
             user = User(
                 UserName=username,
@@ -1949,14 +2319,12 @@ def api_social_login():
                 SecurityQuestion='Sosyal Giriş',
                 SecurityAnswer='Sosyal Giriş',
                 # Sosyal girişlerde şifre rastgele atanır, kullanıcı şifreyle giriş yapamaz
-                PasswordHash=generate_password_hash(os.urandom(24).hex())
+                PasswordHash=_hash_password(os.urandom(24).hex())
             )
             db.session.add(user)
             db.session.commit()
-            print(f"DEBUG: New user created successfully: {user.UserId}")
             
         login_user(user, remember=True)
-        print(f"DEBUG: Login success for social user: {user.UserName}")
         return jsonify({
             'success': True,
             'message': f'{provider} ile giriş başarılı',
@@ -1966,17 +2334,19 @@ def api_social_login():
                 'email': user.Email
             }
         })
-    except Exception as e:
-        print(f"ERROR: Social login failed: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+    except Exception:
+        db.session.rollback()
+        app.logger.error("Social login processing failed")
+        return jsonify({'success': False, 'error': 'Sosyal giriş tamamlanamadı'}), 500
 
 @app.route('/login', methods=['GET', 'POST'])
-@csrf.exempt
 def login():
+    if request.is_json and not isinstance(request.get_json(silent=True), dict):
+        return jsonify(success=False, message="Geçersiz istek"), 400
     if current_user.is_authenticated:
         if request.is_json or 'application/json' in request.headers.get('Accept', ''):
             return jsonify({"success": True, "message": "Zaten giriş yapılmış"})
-        return redirect(url_for('welcome_options'))
+        return redirect(url_for('index'))
 
     if request.method == 'POST':
         # JSON isteği (Mobil) veya Form isteği (Web) kontrolü
@@ -1993,16 +2363,11 @@ def login():
             username = request.form.get('username')
             password = request.form.get('password')
             
-        remember = request.form.get('remember') if not request.is_json else False
-        user = User.query.filter_by(UserName=username).first()
-        print(f"DEBUG: Login attempt for username: {username}")
-        if not user:
-            print(f"DEBUG: User not found: {username}")
-        
-        if user and user.PasswordHash == hashlib.sha256(password.encode()).hexdigest():
-            login_user(user, remember=True)
-            session.permanent = True
-            print(f"DEBUG: Login success for user: {username}")
+        remember = request.form.get('remember') == 'on'
+        user = User.query.filter_by(UserName=username.strip()).first() if isinstance(username, str) else None
+        if user and isinstance(password, str) and _verify_password_and_upgrade(user, password):
+            login_user(user, remember=remember)
+            session.permanent = remember
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
                 return jsonify({
                     "success": True, 
@@ -2014,10 +2379,8 @@ def login():
                     }
                 })
             flash('Başarıyla giriş yaptınız!', 'success')
-            return redirect(url_for('welcome_options'))
+            return redirect(url_for('index'))
         else:
-            if user:
-                print(f"DEBUG: Password mismatch for user: {username}")
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
                 return jsonify({"success": False, "message": "Geçersiz kullanıcı adı veya şifre"}), 401
             flash('Geçersiz kullanıcı adı veya şifre', 'danger')
@@ -2028,23 +2391,65 @@ def login():
 def welcome_options():
     if request.is_json or 'application/json' in request.headers.get('Accept', ''):
         return jsonify({"success": True, "message": "Hoş geldiniz"})
-    return render_template('welcome_options.html', show_sidebar=False)
+    return redirect(url_for('index'))
 
 @app.route('/welcome_after_login')
 @login_required
 def welcome_after_login():
-    return redirect(url_for('welcome_options'))
+    return redirect(url_for('index'))
+
+class WeeklyGoal(db.Model):
+    __tablename__ = 'WeeklyGoals'
+    UserId = db.Column(db.Integer, db.ForeignKey('Users.UserId'), primary_key=True)
+    Questions = db.Column(db.Integer, nullable=False)
+    Tasks = db.Column(db.Integer, nullable=False)
+
+
+@app.post('/weekly-goal')
+@login_required
+def weekly_goal_save():
+    if not db.inspect(db.engine).has_table('WeeklyGoals'):
+        return 'Hedefler için şema güncellemesi gerekiyor.', 503
+    q, t = (request.form.get(k, type=int) for k in ('questions', 'tasks'))
+    reset = request.form.get('reset') == '1'
+    if not reset and not (q and t and 1 <= q <= 9999 and 1 <= t <= 9999):
+        return 'Hedefler 1–9999 arasında olmalı.', 400
+    try:
+        goal = db.session.get(WeeklyGoal, current_user.UserId)
+        if reset:
+            if goal:
+                db.session.delete(goal)
+        else:
+            if not goal:
+                goal = WeeklyGoal(UserId=current_user.UserId)
+                db.session.add(goal)
+            goal.Questions, goal.Tasks = q, t
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return 'Hedef kaydedilemedi.', 500
+    return redirect(url_for('hedefleyici'))
+
 
 @app.route('/hedefleyici')
-@csrf.exempt
 @login_required
 def hedefleyici():
     today = datetime.now()
-    start_of_week = today - timedelta(days=today.weekday())
+    now_utc = datetime.utcnow()
+    start_of_week = (now_utc - timedelta(days=now_utc.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     
+    inspector = db.inspect(db.engine)
+    editable = inspector.has_table('WeeklyGoals')
+    goal = db.session.get(WeeklyGoal, current_user.UserId) if editable else None
+    weekly_count = None
+    if any(c['name'] == 'CompletedAt' for c in inspector.get_columns('Questions')):
+        weekly_count = Question.query.with_entities(Question.QuestionId).filter(
+            Question.UserId == current_user.UserId, Question.IsHidden == False,
+            Question.IsCompleted == True, Question.CompletedAt >= start_of_week,
+            Question.CompletedAt <= now_utc).count()
     # İstatistikler
-    total_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False).count()
-    completed_questions = Question.query.filter_by(UserId=current_user.UserId, IsCompleted=True, IsHidden=False).count()
+    total_questions = Question.query.with_entities(Question.QuestionId).filter_by(UserId=current_user.UserId, IsHidden=False).count()
+    completed_questions = Question.query.with_entities(Question.QuestionId).filter_by(UserId=current_user.UserId, IsCompleted=True, IsHidden=False).count()
     
     completed_tasks = Task.query.filter_by(UserId=current_user.UserId, Status='completed').count()
     total_tasks = Task.query.filter_by(UserId=current_user.UserId).count()
@@ -2054,19 +2459,15 @@ def hedefleyici():
     success_rate = int((completed_items / total_items * 100)) if total_items > 0 else 0
     
     # Kategorilere Göre Performans
-    categories = Category.query.all()
     category_stats = []
-    for cat in categories:
-        q_count = Question.query.filter_by(UserId=current_user.UserId, CategoryId=cat.CategoryId, IsHidden=False).count()
-        if q_count > 0:
-            c_count = Question.query.filter_by(UserId=current_user.UserId, CategoryId=cat.CategoryId, IsCompleted=True, IsHidden=False).count()
-            rate = int((c_count / q_count) * 100)
-            category_stats.append({
-                'name': cat.Name,
-                'total': q_count,
-                'completed': c_count,
-                'rate': rate
-            })
+    grouped = (db.session.query(Category.Name, func.count(Question.QuestionId),
+                func.sum(db.case((Question.IsCompleted == True, 1), else_=0)))
+               .join(Question, Category.CategoryId == Question.CategoryId)
+               .filter(Question.UserId == current_user.UserId, Question.IsHidden == False)
+               .group_by(Category.CategoryId, Category.Name).all())
+    for name, q_count, c_count in grouped:
+        category_stats.append(dict(name=name, total=q_count, completed=c_count,
+                                   rate=int(c_count / q_count * 100)))
     category_stats.sort(key=lambda x: x['total'], reverse=True)
     all_categories = category_stats # İlk 4 sınırlamasını kaldırıyoruz
     
@@ -2074,7 +2475,7 @@ def hedefleyici():
     tasks_this_week = Task.query.filter(
         Task.UserId == current_user.UserId,
         Task.Status == 'completed',
-        Task.CompletedAt >= start_of_week
+        Task.CompletedAt >= start_of_week, Task.CompletedAt <= now_utc
     ).count()
     
     # Aktiviteler
@@ -2098,7 +2499,7 @@ def hedefleyici():
     # 1. Çözülemeyen (Zayıf) Konular Analizi
     failed_questions = Question.query.filter(
         Question.UserId == current_user.UserId,
-        Question.FailedAttempts > 0
+        Question.IsHidden == False, Question.FailedAttempts > 0
     ).all()
     
     weak_topics = {}
@@ -2117,14 +2518,15 @@ def hedefleyici():
         })
 
     # 2. Geciken ve Bugün Bekleyen Tekrarlar (Gerçek Veri)
-    overdue_count = Question.query.filter(
+    tomorrow = today.date() + timedelta(days=1)
+    overdue_count = Question.query.with_entities(Question.QuestionId).filter(
         Question.UserId == current_user.UserId,
         Question.IsCompleted == False,
         Question.IsHidden == False,
         db.or_(
-            db.and_(Question.RepeatCount == 0, db.cast(Question.Repeat1Date, db.Date) <= today),
-            db.and_(Question.RepeatCount == 1, db.cast(Question.Repeat2Date, db.Date) <= today),
-            db.and_(Question.RepeatCount == 2, db.cast(Question.Repeat3Date, db.Date) <= today)
+            db.and_(Question.RepeatCount == 0, Question.Repeat1Date < tomorrow),
+            db.and_(Question.RepeatCount == 1, Question.Repeat2Date < tomorrow),
+            db.and_(Question.RepeatCount == 2, Question.Repeat3Date < tomorrow)
         )
     ).count()
 
@@ -2180,7 +2582,8 @@ def hedefleyici():
         })
 
     return render_template('hedefleyici.html', 
-                           section='hedefleyici',
+                           section='hedefleyici', goal=goal, editable=editable, weekly_count=weekly_count,
+                           quiz_history=recent_quizzes(current_user.UserId),
                            total_questions=total_questions,
                            completed_questions=completed_questions,
                            completed_tasks=completed_tasks,
@@ -2213,45 +2616,6 @@ def gorevlerim():
     else:
         tasks = active_tasks
     
-    # --- Günlük Rapor Verilerini Çek ---
-    today = datetime.now().date()
-    # Tamamlanan görevler (bugün tamamlananlar)
-    completed_tasks_report = Task.query.filter(
-        Task.UserId == current_user.UserId,
-        Task.Status == 'completed',
-        db.text("CAST([Tasks].[CompletedAt] AS DATE) = :today")
-    ).params(today=today).all()
-    # Gecikmiş görevler (Status in ['new', 'pending'] ve DueDate < now)
-    overdue_tasks_report = Task.query.filter(
-        Task.UserId == current_user.UserId,
-        Task.Status.in_(['new', 'pending']),
-        Task.DueDate < datetime.now()
-    ).all()
-
-    # Toplam çalışma süresi (görev türü fark etmeksizin, o günün tüm TaskTime kayıtları)
-    # Not: TaskTime modelinin app.py'de tanımlı olması gerekir.
-    # TaskTime import edildiğinden emin olun.
-    try:
-        total_time = db.session.query(db.func.sum(TaskTime.Duration)).join(Task).filter(
-            Task.UserId == current_user.UserId,
-            db.text("CAST([TaskTimes].[StartTime] AS DATE) = :today")
-        ).params(today=today).scalar() or 0
-    except: # Eğer TaskTime veya ilişki bulunamazsa hata olmaması için
-         total_time = 0
-
-    # Pomodoro süreleri (Serbest Çalışma görevlerinden)
-    try:
-        pomodoro_time = db.session.query(db.func.sum(TaskTime.Duration)).join(Task).filter(
-            Task.UserId == current_user.UserId,
-            Task.Title == 'Serbest Çalışma',
-            db.text("CAST([TaskTimes].[StartTime] AS DATE) = :today")
-        ).params(today=today).scalar() or 0
-    except: # Eğer TaskTime veya ilişki bulunamazsa hata olmaması için
-        pomodoro_time = 0
-
-    total_tasks_for_rate = len(completed_tasks_report) + len(overdue_tasks_report)
-    completion_rate = int((len(completed_tasks_report) / total_tasks_for_rate) * 100) if total_tasks_for_rate > 0 else 0
-
     # --- Şablonu Render Et ---
     return render_template(
         'gorevlerim.html',
@@ -2394,12 +2758,13 @@ def listening():
 @login_required
 def mark_listening_watched():
     data = request.get_json()
-    video_id = data.get('video_id')
-    if not video_id:
+    video_id = data.get('video_id') if isinstance(data, dict) else None
+    if not isinstance(video_id, str) or not video_id.strip() or len(video_id)>32:
         return jsonify({'success': False, 'error': 'Video ID eksik'}), 400
     watched = session.get('watched_listening_videos', [])
     if video_id not in watched:
         watched.append(video_id)
+        watched = watched[-len(LISTENING_VIDEO_IDS):]
         session['watched_listening_videos'] = watched
     return jsonify({'success': True})
 
@@ -2407,53 +2772,66 @@ def mark_listening_watched():
 @login_required
 def profile():
     if request.method == 'POST':
-        # JSON (Mobil) veya Form (Web) kontrolü
-        if request.is_json:
-            data = request.get_json()
-        elif 'application/json' in request.headers.get('Accept', ''):
-            data = request.get_json(force=True, silent=True) or {}
-        else:
-            data = None
+        data = request.get_json(silent=True) if request.is_json else request.form
+        api = request.is_json or 'application/json' in request.headers.get('Accept', '')
 
-        if data:
-            current_user.Name = data.get('name')
-            current_user.Surname = data.get('surname')
-            current_user.Class = data.get('class')
-            current_user.YearOfBirth = data.get('year_of_birth')
-            current_user.Email = data.get('email')
-            current_user.PhoneNumber = data.get('phone')
-            current_user.Area = data.get('area')
-            current_user.Aim = data.get('aim')
-            new_password = data.get('new_password')
-            if new_password:
-                current_user.PasswordHash = hashlib.sha256(new_password.encode()).hexdigest()
-        else:
-            current_user.Name = request.form.get('name')
-            current_user.Surname = request.form.get('surname')
-            current_user.Class = request.form.get('class')
-            current_user.YearOfBirth = request.form.get('year_of_birth')
-            current_user.Email = request.form.get('email')
-            current_user.PhoneNumber = request.form.get('phone')
-            current_user.Area = request.form.get('area')
-            current_user.Aim = request.form.get('aim')
-            # ... (web şifre güncelleme mantığı devam eder)
-
-        try:
-            db.session.commit()
-            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
-                return jsonify({"success": True, "message": "Profil güncellendi"})
-            flash('Profil başarıyla güncellendi.', 'success')
+        def reject(message, status=400):
+            if api:
+                return jsonify(success=False, error=message), status
+            flash(message, 'error')
             return redirect(url_for('profile'))
-        except Exception as e:
+
+        if not isinstance(data, dict) or not data:
+            return reject('Geçersiz profil bilgileri.')
+        fields = dict(name='Name', surname='Surname', phone='PhoneNumber', area='Area',
+                      aim='Aim', year_of_birth='YearOfBirth', **{'class': 'Class'})
+        updates = {}
+        for key, attr in fields.items():
+            if key in data:
+                value = data[key]
+                if key == 'year_of_birth':
+                    if not re.fullmatch(r'[0-9]{4}', str(value)) or not 1900 <= int(value) <= datetime.now().year:
+                        return reject('Doğum yılı geçersiz.')
+                    value = int(value)
+                elif not isinstance(value, str) or (key in ('name', 'surname') and not value.strip()):
+                    return reject('Profil alanlarını kontrol edin.')
+                updates[attr] = value
+        email = data.get('email', current_user.Email)
+        if not _valid_email(email):
+            return reject('E-posta geçersiz.')
+        password = data.get('new_password')
+        if password or data.get('confirm_password'):
+            if not _valid_password(password) or password != data.get('confirm_password'):
+                return reject('Şifreler aynı ve 8 ile 256 karakter arasında olmalı.')
+        if password or email != current_user.Email:
+            old = data.get('current_password')
+            if not isinstance(old, str) or not old or not _verify_password_and_upgrade(current_user, old):
+                return reject('Mevcut şifrenizi kontrol edin.')
+            if User.query.filter(User.UserId != current_user.UserId, db.func.lower(User.Email) == email.lower()).first():
+                return reject('E-posta kullanılamıyor.')
+            updates['Email'] = email.lower()
+            if password:
+                updates['PasswordHash'] = _hash_password(password)
+        try:
+            for attr, value in updates.items():
+                setattr(current_user, attr, value)
+            if password or 'Email' in updates:
+                PasswordResetToken.query.filter_by(UserId=current_user.UserId, IsUsed=False).update({'IsUsed': True})
+            db.session.commit()
+            if password:
+                login_user(current_user._get_current_object(), remember='remember_token' in request.cookies)
+        except Exception:
             db.session.rollback()
-            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
-                return jsonify({"success": False, "error": str(e)}), 500
-            flash('Profil güncellenirken hata oluştu.', 'error')
+            return reject('Profil güncellenemedi.', 500)
+        if api:
+            return jsonify(success=True, message='Profil güncellendi')
+        flash('Profil başarıyla güncellendi.', 'success')
+        return redirect(url_for('profile'))
 
     # GET isteği
     if request.is_json or 'application/json' in request.headers.get('Accept', ''):
-        total_q = Question.query.filter_by(UserId=current_user.UserId).count()
-        completed_q = Question.query.filter_by(UserId=current_user.UserId, IsCompleted=True).count()
+        total_q = Question.query.with_entities(Question.QuestionId).filter_by(UserId=current_user.UserId).count()
+        completed_q = Question.query.with_entities(Question.QuestionId).filter_by(UserId=current_user.UserId, IsCompleted=True).count()
         success_rate = round((completed_q / total_q * 100) if total_q > 0 else 0)
         
         return jsonify({
@@ -2477,20 +2855,44 @@ def profile():
 
     return render_template('profile.html', section='takipsistemi', show_sidebar=True)
 
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 @login_required
 def logout():
     logout_user()
     return redirect(url_for('welcome'))
 
+def _remove_question_image(owner_id, stored_path):
+    if not stored_path or not re.fullmatch(r'private/[a-zA-Z0-9_-]+[.]jpg', stored_path):
+        return
+    try:
+        os.remove(os.path.join(QUESTION_UPLOAD_DIR, str(owner_id), stored_path.split('/')[1]))
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        app.logger.warning("Question image cleanup failed (%s)", type(exc).__name__)
+
+
+def _existing_category_id(value):
+    if type(value) not in (str, int) or not re.fullmatch(r'[0-9]{1,10}', str(value)):
+        return None
+    key = int(value)
+    if 0 < key <= 2147483647 and db.session.get(Category, key):
+        return key
+    return None
+
+
 @app.route('/add_question', methods=['GET', 'POST'])
 @login_required
 def add_question():
     if request.method == 'POST':
+        owner_id = current_user.UserId
+        image_path = None
         try:
             # Handle both JSON and Form data
             if request.is_json:
                 data = request.get_json()
+                if not isinstance(data, dict):
+                    return jsonify(success=False, message="Geçersiz soru verisi."), 400
                 content = data.get('content') or data.get('explanation')
                 category = data.get('category')
                 topic = data.get('topic')
@@ -2504,7 +2906,10 @@ def add_question():
                 question_image = request.files.get('question_image')
 
             # Validation
-            if not category or not topic or not difficulty:
+            category = _existing_category_id(category)
+            if (not category or not isinstance(topic, str) or not 1 <= len(topic.strip()) <= 100
+                    or difficulty not in ('Kolay', 'Orta', 'Zor')
+                    or (content is not None and not isinstance(content, str))):
                 if request.is_json or 'application/json' in request.headers.get('Accept', ''):
                     return jsonify({"success": False, "message": "Lütfen tüm zorunlu alanları doldurun."}), 400
                 flash('Lütfen tüm zorunlu alanları doldurun.', 'error')
@@ -2522,24 +2927,18 @@ def add_question():
 
             if question_image and question_image.filename:
                 try:
-                    filename = secure_filename(question_image.filename)
-                    unique_filename = f"{now.strftime('%Y%m%d_%H%M%S')}_{filename}"
-                    upload_folder = os.path.join(app.static_folder, 'uploads')
-                    if not os.path.exists(upload_folder):
-                        os.makedirs(upload_folder)
-                    image_path = f"uploads/{unique_filename}"
-                    full_path = os.path.join(app.static_folder, 'uploads', unique_filename)
-                    question_image.save(full_path)
+                    image_path = _save_private_image(question_image, QUESTION_UPLOAD_DIR, current_user.UserId)
                 except Exception as e:
                     if request.is_json or 'application/json' in request.headers.get('Accept', ''):
-                        return jsonify({"success": False, "message": "Görsel yüklenirken bir hata oluştu."}), 500
+                        return jsonify({"success": False, "message": "Görsel yüklenirken hata oluştu veya biçim desteklenmiyor."}), 400
                     flash('Görsel yüklenirken bir hata oluştu.', 'error')
+                    return redirect(url_for('add_question'))
 
             new_question = Question(
                 UserId=current_user.UserId,
                 content=content,
                 CategoryId=category,
-                topic=topic,
+                topic=topic.strip(),
                 difficulty=difficulty,
                 PhotoPath=None,
                 IsCompleted=False,
@@ -2553,31 +2952,35 @@ def add_question():
                 ImagePath=image_path
             )
             db.session.add(new_question)
-            db.session.commit()
 
+            db.session.flush()
+            question_id = new_question.QuestionId
             # Notification
             new_notification = Notification(
+                QuestionId=question_id,
                 UserId=current_user.UserId,
                 NotificationType='Yeni Soru Eklendi',
                 Schedule=datetime.now()
             )
             db.session.add(new_notification)
             db.session.commit()
+            image_path = None
 
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
                 return jsonify({
                     "success": True, 
                     "message": "Soru başarıyla eklendi.",
-                    "question_id": new_question.QuestionId
+                    "question_id": question_id
                 })
 
             flash('Soru başarıyla eklendi.', 'success')
             return redirect(url_for('index'))
         except Exception as e:
             db.session.rollback()
+            _remove_question_image(owner_id, image_path)
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
-                return jsonify({"success": False, "message": str(e)}), 500
-            flash('Soru eklenirken bir hata oluştu: ' + str(e), 'error')
+                return jsonify(success=False, message="Soru kaydedilemedi."), 500
+            flash('Soru kaydedilemedi.', 'error')
             return redirect(url_for('add_question'))
     # Kategorileri veritabanından çek
     categories = Category.query.order_by(Category.Name).all()
@@ -2599,9 +3002,15 @@ def edit_question(question_id):
         return redirect(url_for('index'))
     
     if request.method == 'POST':
-        question.content = request.form.get('content')
-        question.CategoryId = request.form.get('category_id')
-        question.difficulty = request.form.get('difficulty')
+        category_id = _existing_category_id(request.form.get('category_id'))
+        difficulty = request.form.get('difficulty')
+        content = request.form.get('content', '').strip()
+        if not category_id or not content or difficulty not in ('Kolay', 'Orta', 'Zor'):
+            flash('Soru içeriğini, kategoriyi ve zorluk seviyesini kontrol edin.', 'error')
+            return redirect(url_for('edit_question', question_id=question_id))
+        question.content = content
+        question.CategoryId = category_id
+        question.difficulty = difficulty
         
         try:
             db.session.commit()
@@ -2691,8 +3100,8 @@ def view_question(question_id):
                 "notes": [{"id": n.NoteId, "content": n.Content} for n in notes]
             })
         except Exception as e:
-            print(f"DEBUG: Question Detail JSON Error: {str(e)}")
-            return jsonify({"success": False, "message": str(e)}), 500
+            print(f"DEBUG: Question Detail JSON Error: {type(e).__name__}")
+            return jsonify({"success": False, "message": 'İşlem tamamlanamadı.'}), 500
 
     return render_template('view_question.html', 
                          question=question, 
@@ -2703,6 +3112,13 @@ def view_question(question_id):
                          category_id=category_id,
                          show_sidebar=True,
                          active_page='index')
+
+def _date_only_expr(column):
+    """Use a date expression that returns comparable values on SQLite and SQL Server."""
+    if db.engine.dialect.name == 'sqlite':
+        return func.date(column)
+    return db.cast(column, db.Date)
+
 
 @app.route('/api/dashboard')
 @login_required
@@ -2727,12 +3143,15 @@ def api_dashboard():
         "Yabancı Dil": "https://images.unsplash.com/photo-1451226428352-cf66bf8a0317?q=80&w=800"
     }
 
+    category_counts = dict(db.session.query(
+        Question.CategoryId, func.count(Question.QuestionId)
+    ).filter(
+        Question.UserId == current_user.UserId,
+        Question.IsHidden == False
+    ).group_by(Question.CategoryId).all())
+
     for cat in categories:
-        count = Question.query.filter_by(
-            UserId=current_user.UserId, 
-            CategoryId=cat.CategoryId,
-            IsHidden=False
-        ).count()
+        count = category_counts.get(cat.CategoryId, 0)
         
         cat_name_clean = cat.Name.strip()
         
@@ -2762,18 +3181,19 @@ def api_dashboard():
         })
 
     # 2. Genel İstatistikler
-    total_q = Question.query.filter_by(UserId=current_user.UserId).count()
-    completed_q = Question.query.filter_by(UserId=current_user.UserId, IsCompleted=True).count()
+    total_q = Question.query.with_entities(Question.QuestionId).filter_by(IsHidden=False, UserId=current_user.UserId).count()
+    completed_q = Question.query.with_entities(Question.QuestionId).filter_by(IsHidden=False, UserId=current_user.UserId, IsCompleted=True).count()
     accuracy = round((completed_q / total_q * 100), 1) if total_q > 0 else 0
 
     # 3. Haftalık Aktivite
+    activity_date = _date_only_expr(Question.created_at)
     activity_data = db.session.query(
-        func.cast(Question.created_at, db.Date).label('date'),
+        activity_date.label('date'),
         func.count('*').label('count')
     ).filter(
-        Question.UserId == current_user.UserId,
+        Question.UserId == current_user.UserId, Question.IsHidden.is_(False),
         Question.created_at >= (datetime.now() - timedelta(days=7))
-    ).group_by(func.cast(Question.created_at, db.Date)).all()
+    ).group_by(activity_date).all()
     
     days_map = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
     weekly_activity = []
@@ -2782,7 +3202,8 @@ def api_dashboard():
     for i in range(6, -1, -1):
         d = (datetime.now() - timedelta(days=i)).date()
         day_name = days_map[(d.weekday() + 1) % 7]
-        count = next((act.count for act in activity_data if act.date == d), 0)
+        match_day = d.isoformat() if db.engine.dialect.name == 'sqlite' else d
+        count = next((act.count for act in activity_data if act.date == match_day), 0)
         height = int((count / max_count) * 100) if count > 0 else 20
         
         weekly_activity.append({
@@ -2820,7 +3241,7 @@ def api_category_questions(category_id):
             "topic": q.topic,
             "category": q.category.Name if q.category else "Genel",
             "difficulty": q.difficulty,
-            "image": q.ImagePath or q.PhotoPath,
+            "image": question_image_url(q),
             "repeat_count": q.RepeatCount,
             "created_at": q.created_at.strftime('%d.%m.%Y') if q.created_at else "Bilinmiyor"
         }
@@ -2851,24 +3272,24 @@ def ai_quiz_home():
     return render_template('ai_quiz.html', active_page='ai_quiz')
 
 @app.route('/generate_ai_quiz', methods=['POST'])
-@csrf.exempt
 @login_required
 def generate_ai_quiz():
+    if not db.inspect(db.engine).has_table("QuizAttempts"):
+        return jsonify(error="Quiz geçmişi için şema güncellemesi gerekli."), 503
     try:
-        print(f"DEBUG: AI Quiz Request for User: {current_user.UserName} (ID: {current_user.UserId})")
         # 1. Kullanıcının geçmiş sorularını analiz et
-        failed_questions = Question.query.filter_by(UserId=current_user.UserId)\
+        failed_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False)\
                             .filter(db.or_(Question.FailedAttempts > 0, Question.status == 'failed'))\
                             .order_by(Question.QuestionId.desc()).limit(5).all()
                             
-        completed_questions = Question.query.filter_by(UserId=current_user.UserId)\
+        completed_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False)\
                             .filter(db.or_(Question.IsCompleted == True, Question.status == 'completed'))\
                             .order_by(Question.QuestionId.desc()).limit(5).all()
         
         # Hiç veri yoksa genel olarak en son çözülenlere bak
         recent_questions = []
         if not failed_questions and not completed_questions:
-            recent_questions = Question.query.filter_by(UserId=current_user.UserId)\
+            recent_questions = Question.query.filter_by(UserId=current_user.UserId, IsHidden=False)\
                                 .order_by(Question.QuestionId.desc()).limit(10).all()
         
         # PROMPT CONTEXT OLUŞTURMA
@@ -2876,17 +3297,17 @@ def generate_ai_quiz():
             failed_str = ""
             if failed_questions:
                 failed_str = "ÇÖZEMEDİĞİ VE ZORLANDIĞI SORULAR (Bunların mantığına benzer, eğitici, eksiğini kapatacak sorular hazırla):\n"
-                failed_str += "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, İçerik Özeti: {q.content[:80]}..." for q in failed_questions])
+                failed_str += "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, İçerik Özeti: {q.learning_text[:80]}..." for q in failed_questions])
                 
             completed_str = ""
             if completed_questions:
                 completed_str = "BAŞARIYLA TAMAMLADIĞI SORULAR (Bunların konusunu anladığını kanıtlayacak, farklı bakış açısı gerektiren pekiştirici sorular hazırla):\n"
-                completed_str += "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, İçerik Özeti: {q.content[:80]}..." for q in completed_questions])
+                completed_str += "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, İçerik Özeti: {q.learning_text[:80]}..." for q in completed_questions])
             
             prompt_context = f"{failed_str}\n\n{completed_str}"
             
         elif recent_questions:
-            history_str = "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, Soru: {q.content[:50]}..." for q in recent_questions])
+            history_str = "\n".join([f"- Konu: {q.topic}, Zorluk: {getattr(q, 'difficulty', 'Orta')}, Soru: {q.learning_text[:50]}..." for q in recent_questions])
             prompt_context = f"Kullanıcının henüz netleşmiş başarı/başarısızlık verisi yok. Ancak üzerinde çalıştığı son konular şunlar:\n{history_str}\n\nLütfen bu konulara benzer seviyede 5 soru hazırla."
             
         else:
@@ -2894,6 +3315,13 @@ def generate_ai_quiz():
             print(f"DEBUG: No data found for user {current_user.UserId}, using fallback general quiz.")
             prompt_context = "Kullanıcının henüz hiç sorusu yok. Lütfen genel Orta seviye TYT Matematik konularından (Sayılar, Denklemler, Problemler vb.) 5 adet özgün, eğitici çoktan seçmeli soru hazırla."
 
+
+        weak_topics = list(dict.fromkeys(topic for quiz in recent_quizzes(current_user.UserId)
+                                         for topic in quiz.missed_topics))[:5]
+        if weak_topics:
+            if not (failed_questions or completed_questions or recent_questions):
+                prompt_context = ''
+            prompt_context += "\nSon quizlerde yanlış yapılan konular: " + ", ".join(weak_topics)
 
         # 2. Gemini için Prompt
         prompt = f"""
@@ -2918,8 +3346,8 @@ def generate_ai_quiz():
           "explanation": "Doğru cevabın nasıl bulunduğunu açıklayan kısa metin"
         """
 
-        model = genai.GenerativeModel('gemini-flash-lite-latest')
-        response = model.generate_content(prompt)
+        client = _gemini_client()
+        response = _generate_gemini_content(client, model='gemini-flash-lite-latest', contents=prompt, config={'http_options': {'timeout': 15_000}})
         
         try:
             raw_text = response.text.strip()
@@ -2969,55 +3397,95 @@ def generate_ai_quiz():
 
         # Her soruyu doğrula ve eksik/farklı adlandırılmış alanları sanitize et
         sanitized_questions = []
+        seen = set()
         for q in questions_list:
             if not isinstance(q, dict):
                 continue
-            
-            # Gerekli alanları temizle ve varsayılan değerleri ata
-            topic = q.get('topic') or q.get('subject') or 'Genel Matematik'
-            difficulty = q.get('difficulty') or q.get('difficulty_level') or 'Orta'
             question_text = q.get('question') or q.get('text') or q.get('new_question')
-            
-            # options kontrolü
             options = q.get('options')
-            if not isinstance(options, list) or len(options) < 4:
-                options = ["A) Seçenek A", "B) Seçenek B", "C) Seçenek C", "D) Seçenek D"]
-            
-            correct_answer = q.get('correct_answer') or q.get('answer') or 'A'
-            explanation = q.get('explanation') or q.get('solution') or ''
-            
+            answer = q.get('correct_answer') or q.get('answer')
+            explanation = q.get('explanation') or q.get('solution')
+            if not all(isinstance(v, str) and v.strip() for v in (question_text, answer, explanation)):
+                continue
+            answer = answer.strip().upper()
+            if answer not in ('A', 'B', 'C', 'D'):
+                continue
+            if not isinstance(options, list) or len(options) != 4 or not all(isinstance(v, str) for v in options):
+                continue
+            choices = [re.sub(r'^[A-D][.)\-:]\s*', '', v.strip()).strip() for v in options]
+            key = ' '.join(question_text.casefold().split())
+            if key in seen or not all(choices) or len(set(choices)) != 4:
+                continue
+            seen.add(key)
             sanitized_questions.append({
-                'topic': str(topic),
-                'difficulty': str(difficulty),
-                'question': str(question_text) if question_text else "Soru metni yüklenemedi.",
-                'options': [str(opt) for opt in options[:4]],
-                'correct_answer': str(correct_answer),
-                'explanation': str(explanation)
+                'topic': str(q.get('topic') or q.get('subject') or 'Genel Matematik'),
+                'difficulty': str(q.get('difficulty') or q.get('difficulty_level') or 'Orta'),
+                'question': question_text.strip(),
+                'options': options,
+                'correct_answer': answer,
+                'explanation': explanation.strip(),
             })
-            
-        if not sanitized_questions:
-            raise ValueError("Geçerli formatta hiçbir soru ayrıştırılamadı.")
-            
-        return jsonify({'success': True, 'quiz': sanitized_questions})
+            if len(sanitized_questions) == 5:
+                break
+        if len(sanitized_questions) != 5:
+            raise ValueError("Incomplete quiz")
+
+        attempt_id = uuid.uuid4().hex
+        key = [{field: q.pop(field) for field in ('correct_answer', 'explanation')}
+               | {'topic': q['topic']} for q in sanitized_questions]
+        db.session.add(QuizAttempt(AttemptId=attempt_id, UserId=current_user.UserId,
+                                   AnswerKey=json.dumps(key, ensure_ascii=False)))
+        db.session.commit()
+        return jsonify(success=True, quiz=sanitized_questions, attempt_id=attempt_id)
         
     except Exception as e:
-        error_msg = str(e)
-        print(f"Quiz Error: {error_msg}")
-        if "429" in error_msg or "quota" in error_msg.lower():
-            return jsonify({'success': False, 'error': 'Yapay zeka sunucuları şu an çok yoğun. (Ücretsiz kota sınırına ulaşıldı). Lütfen 1 dakika bekleyip tekrar deneyin.'})
-        return jsonify({'success': False, 'error': f'AI Soru Üretemedi: {error_msg}'})
+        db.session.rollback()
+        error_msg = str(e).lower()
+        app.logger.warning("AI quiz generation failed (%s)", type(e).__name__)
+        if "429" in error_msg or "quota" in error_msg or "rate" in error_msg:
+            return jsonify({'success': False, 'error': 'Yapay zekâ hizmeti yoğun. Bir dakika sonra tekrar deneyin.'}), 429
+        return jsonify({'success': False, 'error': 'Yapay zekâ soruları şu anda oluşturamadı.'}), 502
+
+@app.post('/api/quiz/<attempt_id>/submit')
+@login_required
+def submit_quiz(attempt_id):
+    data = request.get_json(silent=True)
+    answers = data.get('answers') if isinstance(data, dict) else None
+    if (not isinstance(answers, list) or len(answers) != 5
+            or any(v not in ('A', 'B', 'C', 'D') for v in answers)):
+        return jsonify(success=False, error='Beş soruyu da yanıtlayın.'), 400
+    owned = QuizAttempt.query.filter_by(AttemptId=attempt_id, UserId=current_user.UserId)
+    attempt = owned.first_or_404()
+    key = json.loads(attempt.AnswerKey)
+    score = sum(item['correct_answer'] == answer for item, answer in zip(key, answers))
+    # A single conditional UPDATE selects the winner even for concurrent submissions.
+    owned.filter(QuizAttempt.CompletedAt.is_(None)).update(
+        {QuizAttempt.Score: score, QuizAttempt.Answers: ''.join(answers),
+         QuizAttempt.CompletedAt: datetime.utcnow()}, synchronize_session=False)
+    db.session.commit()
+    db.session.refresh(attempt)
+    if attempt.Answers != ''.join(answers):
+        return jsonify(success=False, error='Bu quiz daha önce tamamlandı.'), 409
+    return jsonify(success=True, score=attempt.Score, results=key)
+
 
 @app.route('/add_note/<int:question_id>', methods=['POST'])
 @login_required
 def add_note(question_id):
+    question = db.session.get(Question, question_id)
+    if question is None:
+        return jsonify({'success': False, 'error': 'Soru bulunamadı.'}), 404
+    if question.UserId != current_user.UserId:
+        return jsonify({'success': False, 'error': 'Bu işlem için yetkiniz yok.'}), 403
     try:
-        data = request.get_json()
-        if not data or 'content' not in data:
+        data = request.get_json(silent=True)
+        content = data.get('content') if isinstance(data, dict) else None
+        if not isinstance(content, str) or not content.strip() or len(content) > 10000:
             return jsonify({'success': False, 'error': 'Not içeriği gerekli.'}), 400
 
         note = Note(
             QuestionId=question_id,
-            Content=data['content']
+            Content=content.strip()
         )
         db.session.add(note)
         db.session.commit()
@@ -3031,7 +3499,7 @@ def add_note(question_id):
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'Not kaydedilemedi.'}), 500
 
 
 # --- AI SHORTS SYSTEM --- #
@@ -3048,21 +3516,24 @@ from sqlalchemy import text
 @login_required
 def save_short_to_pool():
     data = request.get_json()
-    if not data:
-        return jsonify({'success': False, 'error': 'Veri alınamadı'}), 400
-        
+    if not isinstance(data, dict):
+        return jsonify(success=False), 400
     video_id = data.get('video_id')
     title = data.get('title')
     topic = data.get('topic')
     
-    category_name = topic
-    if topic == 'Geometri':
-        category_name = 'Matematik'
-        
+    if not (isinstance(video_id, str) and re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id)
+            and isinstance(title, str) and 0 < len(title.strip()) <= 500
+            and isinstance(topic, str) and 0 < len(topic.strip()) <= 100):
+        return jsonify(success=False, error='Video bilgisi geçersiz.'), 400
+    category_name = {'Geometri':'Matematik', 'Türkçe':'Türk Dili ve Edebiyatı'}.get(topic,topic)
     category = Category.query.filter_by(Name=category_name).first()
     if not category:
-        category = Category.query.first()
-    
+        return jsonify(success=False, error='Ders bulunamadı.'), 400
+    if Question.query.filter_by(UserId=current_user.UserId, IsHidden=False).filter(
+            Question.content.endswith('https://www.youtube.com/shorts/'+video_id, autoescape=True)).first():
+        return jsonify(success=True, duplicate=True)
+
     # Kullanıcının ayarlarından tekrar aralığını al
     _settings = UserSettings.query.filter_by(UserId=current_user.UserId).first()
     _interval = _settings.RepeatInterval if _settings and _settings.RepeatInterval else 1
@@ -3089,7 +3560,7 @@ def save_short_to_pool():
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'}), 500
 
 
 
@@ -3097,59 +3568,100 @@ def save_short_to_pool():
 @app.route('/api/shorts_feed')
 @login_required
 def shorts_feed():
-    return jsonify({'success': True, 'items': []})
+    rows = AIShort.query.filter_by(UserId=current_user.UserId).order_by(AIShort.CreatedAt.desc()).limit(50)
+    return jsonify(success=True, items=[dict(id=str(v.ShortId), questionText=v.QuestionText,
+        topic=v.Topic, subject=v.Subject, bookmarked=v.IsBookmarked, likes=v.Likes) for v in rows])
 
 @app.route('/delete_question/<int:question_id>', methods=['POST'])
 @login_required
 def delete_question(question_id):
     try:
-        question = Question.query.get_or_404(question_id)
-        if question.UserId != current_user.UserId:
-            return jsonify({'success': False, 'error': 'Bu işlem için yetkiniz yok.'}), 403
+        question = db.session.get(Question, question_id)
+        if question is None:
+            return jsonify(success=False, error='Soru bulunamadı.'), 404
+        owner_id = current_user.UserId
+        if question.UserId != owner_id:
+            return jsonify(success=False, error='Bu işlem için yetkiniz yok.'), 403
 
-        Favorite.query.filter_by(QuestionId=question_id).delete()
-        Note.query.filter_by(QuestionId=question_id).delete()
-        Reminder.query.filter_by(QuestionId=question_id).delete()
-        
+        paths = {question.ImagePath, question.PhotoPath} - {None, ''}
+        for model in (Favorite, Note, Reminder, Notification):
+            model.query.filter_by(QuestionId=question_id).delete()
         db.session.delete(question)
+        db.session.flush()
+        unused = [path for path in paths if not Question.query.filter(
+            Question.UserId == owner_id,
+            (Question.ImagePath == path) | (Question.PhotoPath == path)
+        ).first()]
         db.session.commit()
-        return jsonify({'success': True})
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
-        Note.query.filter_by(QuestionId=question_id).delete()
-        Reminder.query.filter_by(QuestionId=question_id).delete()
-        
-        # Sonra soruyu sil
-        db.session.delete(question)
+        return jsonify(success=False, error='Soru silinemedi.'), 500
+    for path in unused:
+        _remove_question_image(owner_id, path)
+    return jsonify(success=True)
+
+
+def _expected_repeat_stage():
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    if not isinstance(payload, dict) and not hasattr(payload, 'get'):
+        return None
+    value = payload.get('expected_repeat_count')
+    if type(value) not in (str, int) or str(value) not in ('0', '1', '2'):
+        return None
+    return int(value)
+
+
+def _advance_repeat_stage(question_id, failed=False):
+    """Atomic compare-and-swap transition; stale/replayed stages cannot advance twice."""
+    expected = _expected_repeat_stage()
+    if expected is None:
+        return jsonify({'success': False, 'error': 'expected_repeat_count (0–2) gerekli.'}), 400
+
+    try:
+        changes = {
+            'RepeatCount': expected + 1,
+            'IsCompleted': expected + 1 >= 3,
+        }
+        if expected + 1 >= 3:
+            changes['CompletedAt'] = datetime.utcnow()
+        if failed:
+            changes['FailedAttempts'] = func.coalesce(Question.FailedAttempts, 0) + 1
+        changed = Question.query.filter(
+            Question.QuestionId == question_id,
+            Question.UserId == current_user.UserId,
+            Question.RepeatCount == expected,
+            Question.IsCompleted.is_(False),
+        ).update(changes, synchronize_session=False)
+        if changed != 1:
+            db.session.rollback()
+            exists = Question.query.filter_by(QuestionId=question_id).first()
+            if exists and exists.UserId != current_user.UserId:
+                return jsonify({'success': False, 'error': 'Bu işlem için yetkiniz yok.'}), 403
+            return jsonify({'success': False, 'error': 'Tekrar aşaması değişmiş veya soru tamamlanmış. Sayfayı yenileyin.'}), 409
         db.session.commit()
-        
-        return jsonify({'success': True})
-    except Exception as e:
+        question = Question.query.filter_by(QuestionId=question_id, UserId=current_user.UserId).first()
+        return jsonify({
+            'success': True,
+            'message': 'Tekrar aşaması güncellendi.',
+            'repeat_count': question.RepeatCount,
+            'failed_count': question.FailedAttempts,
+            'is_completed': question.IsCompleted,
+            'updated_repeat_dates': {
+                'repeat1': question.Repeat1Date.strftime('%d.%m.%Y') if question.Repeat1Date else 'Belirlenmedi',
+                'repeat2': question.Repeat2Date.strftime('%d.%m.%Y') if question.Repeat2Date else 'Belirlenmedi',
+                'repeat3': question.Repeat3Date.strftime('%d.%m.%Y') if question.Repeat3Date else 'Belirlenmedi',
+            },
+        })
+    except Exception:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        app.logger.error('Repeat stage transition failed')
+        return jsonify({'success': False, 'error': 'Tekrar aşaması kaydedilemedi.'}), 500
+
 
 @app.route('/mark_completed/<int:question_id>', methods=['POST'])
 @login_required
 def mark_completed(question_id):
-    question = Question.query.get_or_404(question_id)
-    if question.UserId != current_user.UserId:
-        abort(403)
-
-    # Tekrar sayısını artır
-    if question.RepeatCount < 3:
-        question.RepeatCount += 1
-
-    # Eğer tüm tekrarlar tamamlandıysa soruyu tamamlandı olarak işaretle
-    if question.RepeatCount >= 3:
-        question.IsCompleted = True
-        #question.CompletedAt = datetime.now() # CompletedAt sadece soru tamamen bitince mi set edilmeli? Şimdilik RepeatCount >= 3 olunca set etmiyorum.
-
-    db.session.commit()
-
-    # Kullanıcıyı aynı soru detay sayfasına geri yönlendir yerine JSON yanıtı döndür
-    # flash('Tekrar tamamlandı!', 'success') # Flash mesajı istemci tarafında gösterilebilir
-    return jsonify({'success': True, 'message': 'Tekrar tamamlandı!'})
+    return _advance_repeat_stage(question_id, failed=False)
 
 @app.route('/api/settings', methods=['GET', 'POST'])
 @login_required
@@ -3208,7 +3720,7 @@ def api_settings():
             return jsonify({"success": True, "message": "Ayarlar kaydedildi"})
         except Exception as e:
             db.session.rollback()
-            return jsonify({"success": False, "error": str(e)}), 500
+            return jsonify({"success": False, "error": 'İşlem tamamlanamadı.'}), 500
 
     return jsonify({
         "success": True,
@@ -3270,7 +3782,6 @@ def category_questions(category_id):
                          )
 
 @app.route('/favorites')
-@csrf.exempt
 @login_required
 def favorites():
     categories = Category.query.all()
@@ -3304,7 +3815,7 @@ def favorites():
                 "topic": q.topic,
                 "category": q.category.Name if q.category else "Genel",
                 "difficulty": q.difficulty,
-                "image": q.ImagePath or q.PhotoPath,
+                "image": question_image_url(q),
                 "created_at": q.created_at.strftime('%d.%m.%Y') if q.created_at else "Bilinmiyor"
             } for q in questions]
         })
@@ -3340,7 +3851,7 @@ def toggle_favorite(question_id):
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'}), 500
 
 @app.route('/get_reminders')
 @login_required
@@ -3366,22 +3877,25 @@ def get_reminders():
         
         return jsonify({'success': True, 'reminders': reminder_list})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'})
 
 @app.route('/delete_reminder/<int:reminder_id>', methods=['POST'])
 @login_required
 def delete_reminder(reminder_id):
     try:
-        reminder = Reminder.query.get_or_404(reminder_id)
-        if reminder.UserId != current_user.UserId:
-            return jsonify({'success': False, 'error': 'Bu hatırlatıcıya erişim izniniz yok.'})
+        reminder = Reminder.query.filter_by(
+            ReminderId=reminder_id,
+            UserId=current_user.UserId,
+        ).first()
+        if reminder is None:
+            return jsonify({'success': False, 'error': 'Hatırlatıcı bulunamadı.'}), 404
         
         db.session.delete(reminder)
         db.session.commit()
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'})
 
 def check_reminders():
     """Hatırlatıcıları kontrol eden ve bildirim gönderen fonksiyon"""
@@ -3413,18 +3927,18 @@ def check_reminders():
                     if question and not question.IsCompleted:
                         notification = Notification(
                             UserId=reminder.UserId,
+                            QuestionId=reminder.QuestionId,
                             NotificationType='reminder',
-                            TaskId=None,
                             Schedule=now
                         )
                         db.session.add(notification)
                         reminder.LastSent = now
                         db.session.commit()
                         
-                        print(f"Hatırlatma gönderildi: {question.content[:50]}...")
+                        app.logger.info("Scheduled study reminder sent")
         
         except Exception as e:
-            print(f"Hatırlatıcı kontrolü hatası: {str(e)}")
+            app.logger.error("Reminder check failed")
 
 # Hatırlatıcı kontrolü için zamanlanmış görev
 def schedule_reminder_check():
@@ -3433,64 +3947,178 @@ def schedule_reminder_check():
         time.sleep(60)  # Her dakika kontrol et
 
 # Arka planda çalışacak hatırlatıcı thread'ini başlat
-reminder_thread = threading.Thread(target=schedule_reminder_check, daemon=True)
-reminder_thread.start()
+if os.getenv("REVISE_RUN_REMINDER_SCHEDULER") == "1":
+    threading.Thread(target=schedule_reminder_check, daemon=True).start()
+
+def _process_password_recovery(email, origin):
+    with app.app_context():
+        try:
+            if not _valid_email(email):
+                return 'done'
+            user = User.query.filter(db.func.lower(User.Email) == email).first()
+            if not user:
+                return 'done'
+            # Serialize issuance and redemption for this account on PostgreSQL.
+            user = db.session.query(User).filter_by(UserId=user.UserId).with_for_update().one()
+            now = datetime.now()
+            recent = PasswordResetToken.query.filter_by(UserId=user.UserId, IsUsed=False).filter(
+                PasswordResetToken.ExpiresAt > now + timedelta(minutes=59, seconds=30)).first()
+            if recent:
+                db.session.rollback()
+                return 'done'
+            token = secrets.token_urlsafe(32)
+            digest = hashlib.sha256(token.encode('utf-8')).hexdigest()
+            db.session.add(PasswordResetToken(UserId=user.UserId, TokenDigest=digest,
+                                              ExpiresAt=now + timedelta(hours=1)))
+            db.session.flush()
+            try:
+                send_password_reset(
+                    api_key=os.getenv('RESEND_API_KEY', ''), recipient=user.Email,
+                    body='Şifre sıfırlama bağlantınız: ' + origin + '/reset_password#' + token,
+                    idempotency_key=digest,
+                    quota_path=os.path.join(app.instance_path, 'private_uploads', '.resend-quota.json'))
+            except AmbiguousDelivery:
+                # An accepted message may have been delivered: retain both links.
+                db.session.commit()
+                app.logger.warning('Password recovery delivery outcome unknown')
+                return 'unknown'
+            else:
+                PasswordResetToken.query.filter_by(UserId=user.UserId, IsUsed=False).filter(
+                    PasswordResetToken.TokenDigest != digest).update(
+                        {'IsUsed': True}, synchronize_session=False)
+                db.session.commit()
+                return 'done'
+        except Exception:
+            db.session.rollback()
+            app.logger.warning('Password recovery delivery failed')
+            return 'failed'
+        finally:
+            db.session.remove()
+
+
+RECOVERY_QUEUE_MAX = 1000
+
+
+def _queue_password_recovery(email, origin):
+    # All requests are queued before account lookup; cap is serialized on PostgreSQL.
+    try:
+        if db.engine.dialect.name == 'postgresql':
+            db.session.execute(text('SELECT pg_advisory_xact_lock(684213984)'))
+        active = RecoveryJob.query.filter(RecoveryJob.Status.in_(['queued', 'processing'])).count()
+        if active >= RECOVERY_QUEUE_MAX:
+            db.session.rollback()
+            app.logger.warning('Password recovery queue full')
+            return
+        db.session.add(RecoveryJob(Email=email[:320], Origin=origin, Status='queued', CreatedAt=datetime.utcnow()))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.warning('Password recovery queue unavailable')
+
+
+def run_recovery_job_once():
+    """Claim once. Unknown after crash is never resent automatically."""
+    if os.getenv('RESEND_DELIVERY_ENABLED') != '1':
+        return False
+    with app.app_context():
+        try:
+            now = datetime.utcnow()
+            # Mark a stale claim unknown, scrub email; never resend an ambiguous claim.
+            RecoveryJob.query.filter_by(Status='processing').filter(
+                RecoveryJob.ClaimedAt < now - timedelta(minutes=5)).update(
+                    {'Status': 'unknown', 'Email': None, 'FinishedAt': now}, synchronize_session=False)
+            # Expired queued jobs are abandoned, terminal records retained for seven days.
+            RecoveryJob.query.filter_by(Status='queued').filter(
+                RecoveryJob.CreatedAt < now - timedelta(hours=1)).update(
+                    {'Status': 'expired', 'Email': None, 'FinishedAt': now}, synchronize_session=False)
+            RecoveryJob.query.filter(RecoveryJob.FinishedAt < now - timedelta(days=7)).delete(synchronize_session=False)
+            job = RecoveryJob.query.filter_by(Status='queued').order_by(RecoveryJob.JobId).with_for_update(skip_locked=True).first()
+            if not job:
+                db.session.commit()
+                return False
+            job.Status, job.ClaimedAt = 'processing', now
+            job_id, email, origin = job.JobId, job.Email, job.Origin
+            db.session.commit()
+            result = _process_password_recovery(email or '', origin)
+            job = db.session.get(RecoveryJob, job_id)
+            if job and job.Status == 'processing':
+                job.Status = result if result in {'done', 'failed', 'unknown'} else 'failed'
+                job.Email = None
+                job.FinishedAt = datetime.utcnow()
+                db.session.commit()
+            return True
+        except Exception:
+            db.session.rollback()
+            app.logger.warning('Password recovery worker failed')
+            return False
+        finally:
+            db.session.remove()
+
 
 @app.route('/forgot_password', methods=['GET', 'POST'])
 def forgot_password():
     if request.method == 'POST':
-        email = request.form.get('email')
-        user = User.query.filter_by(Email=email).first()
-        
-        if user:
-            if user.SecurityQuestion and user.SecurityAnswer:
-                # Güvenlik sorusu aşamasına yönlendir
-                return render_template('forgot_password_security.html', user=user, show_sidebar=False)
-            else:
-                # Eğer güvenlik sorusu yoksa (eski kullanıcılar), e-posta göndermeyi dene
-                try:
-                    token = secrets.token_urlsafe(32)
-                    reset_token = PasswordResetToken(UserId=user.UserId, Token=token, ExpiresAt=datetime.now() + timedelta(hours=24))
-                    db.session.add(reset_token)
-                    db.session.commit()
-                    
-                    reset_url = url_for('reset_password', token=token, _external=True)
-                    msg = Message('Şifre Sıfırlama', recipients=[user.Email])
-                    msg.body = f'Şifrenizi sıfırlamak için tıklayın: {reset_url}'
-                    mail.send(msg)
-                    flash('Şifre sıfırlama bağlantısı e-postanıza gönderildi.', 'success')
-                    return redirect(url_for('login'))
-                except Exception as e:
-                    flash(f'E-posta gönderilemedi. Lütfen sistem yöneticisiyle iletişime geçin. Hata: {str(e)}', 'error')
-        else:
-            flash('Bu e-posta ile kayıtlı kullanıcı bulunamadı.', 'error')
-    
+        if os.getenv('RESEND_DELIVERY_ENABLED') != '1':
+            flash('Şifre sıfırlama şu anda kullanılamıyor.', 'error')
+            return redirect(url_for('forgot_password'))
+        email = request.form.get('email', '').strip().lower()
+        origin = os.getenv('PUBLIC_BASE_URL', '').rstrip('/')
+        allowed_recovery_origins = {'https://revisemee.com', 'https://www.revisemee.com'}
+        if app.config['REVISE_ENV'] == 'test':
+            allowed_recovery_origins.add('https://example.invalid')
+        if origin not in allowed_recovery_origins:
+            app.logger.warning('Password recovery requires HTTPS PUBLIC_BASE_URL')
+            flash('Şifre sıfırlama şu anda kullanılamıyor.', 'error')
+            return redirect(url_for('forgot_password'))
+        _queue_password_recovery(email, origin)
+        flash('Kayıtlı adresinize sıfırlama bağlantısı gönderilecektir.', 'success')
+        return redirect(url_for('login'))
     return render_template('forgot_password.html', show_sidebar=False)
+
+
+# Bounded replay protection for the single-process local server.
+_pomodoro_lock = threading.Lock()
+_pomodoro_seen = {}
 
 @app.route('/save_pomodoro', methods=['POST'])
 @login_required
 def save_pomodoro():
-    data = request.get_json()
-    duration = data.get('duration', 25)
-    session_type = data.get('type', 'pomodoro')
-    
-    try:
-        new_session = PomodoroSession(
-            UserId=current_user.UserId,
-            Duration=duration,
-            Type=session_type
-        )
-        db.session.add(new_session)
-        db.session.commit()
-        return jsonify({'success': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(success=False, error="Geçersiz veri"), 400
+    minutes = data.get('duration')
+    kind = data.get('type', 'pomodoro')
+    event = data.get('event_id')
+    if (type(minutes) is not int or not 1 <= minutes <= (30 if kind == 'short_break' else 60)
+            or kind not in ('pomodoro', 'short_break', 'long_break')
+            or (event is not None and (not isinstance(event, str) or not 1 <= len(event) <= 64))):
+        return jsonify(success=False, error="Geçersiz oturum"), 400
+    key = (current_user.UserId, event)
+    with _pomodoro_lock:
+        if event and key in _pomodoro_seen:
+            if _pomodoro_seen[key] != (minutes, kind):
+                return jsonify(success=False, error="Oturum çakışması"), 409
+            return jsonify(success=True, duplicate=True)
+        try:
+            db.session.add(PomodoroSession(UserId=key[0], Duration=minutes, Type=kind))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            return jsonify(success=False, error="Oturum kaydedilemedi"), 500
+        if event:
+            if len(_pomodoro_seen) >= 4096:
+                _pomodoro_seen.pop(next(iter(_pomodoro_seen)))
+            _pomodoro_seen[key] = (minutes, kind)
+    return jsonify(success=True)
+
 
 @app.route('/login/google')
 def login_google():
-    redirect_uri = url_for('google_authorize', _external=True)
-    return google.authorize_redirect(redirect_uri)
+    if not os.getenv('GOOGLE_CLIENT_ID') or not os.getenv('GOOGLE_CLIENT_SECRET'):
+        flash('Google girişi şu anda kullanılamıyor.', 'error')
+        return redirect(url_for('login'))
+    # The callback must never be constructed from an untrusted Host header.
+    return google.authorize_redirect('https://revisemee.com/login/google/authorize')
 
 @app.route('/login/google/authorize')
 def google_authorize():
@@ -3498,11 +4126,24 @@ def google_authorize():
         token = google.authorize_access_token()
         user_info = google.get('https://www.googleapis.com/oauth2/v3/userinfo').json()
         email = user_info.get('email')
-        google_id = user_info.get('sub') # sub is the unique ID in OpenID Connect
-        
-        user = User.query.filter_by(Email=email).first()
+        google_id = user_info.get('sub')
+        if (user_info.get('email_verified') is not True or not _valid_email(email)
+                or not isinstance(google_id, str) or not 1 <= len(google_id) <= 100):
+            flash('Google hesabı doğrulanamadı.', 'error')
+            return redirect(url_for('login'))
+        email = email.lower()
+        if db.engine.dialect.name == 'postgresql':
+            # Serialize simultaneous callbacks for the same provider identity.
+            lock_key = int.from_bytes(hashlib.sha256(('google-oauth:' + google_id).encode()).digest()[:8], 'big', signed=True)
+            db.session.execute(text('SELECT pg_advisory_xact_lock(:key)'), {'key': lock_key})
+
+        user = User.query.filter_by(GoogleAuthId=google_id).one_or_none()
         if not user:
-            user = User.query.filter_by(GoogleAuthId=google_id).first()
+            user = User.query.filter(func.lower(User.Email) == email).one_or_none()
+            if user:
+                # Mailbox match alone does not authorize linking an existing account.
+                flash('Google hesap eşleşmesi doğrulanamadı.', 'error')
+                return redirect(url_for('login'))
             
         if not user:
             # Rastgele bir kullanıcı adı oluştur
@@ -3519,92 +4160,95 @@ def google_authorize():
                 GoogleAuthId=google_id,
                 Name=user_info.get('given_name', ''),
                 Surname=user_info.get('family_name', ''),
-                PasswordHash='google-auth-' + secrets.token_hex(8) # Güvenli geçersiz şifre
+                PasswordHash=_hash_password(secrets.token_hex(32)) # Güvenli geçersiz şifre
             )
             db.session.add(user)
             db.session.commit()
         
         login_user(user)
         flash('Google ile başarıyla giriş yapıldı.', 'success')
-        return redirect(url_for('welcome'))
+        return redirect(url_for('index'))
     except Exception as e:
-        flash(f'Google girişi sırasında bir hata oluştu: {str(e)}', 'error')
+        db.session.rollback()
+        flash('Google girişi tamamlanamadı.', 'error')
         return redirect(url_for('login'))
 
 @app.route('/verify_security', methods=['POST'])
 def verify_security():
-    user_id = request.form.get('user_id')
-    answer = request.form.get('answer')
-    user = User.query.get(user_id)
-    
-    if user and user.SecurityAnswer == answer:
-        token = secrets.token_urlsafe(32)
-        reset_token = PasswordResetToken(UserId=user.UserId, Token=token, ExpiresAt=datetime.now() + timedelta(hours=1))
-        db.session.add(reset_token)
-        db.session.commit()
-        return redirect(url_for('reset_password', token=token))
-    else:
-        flash('Güvenlik sorusu cevabı yanlış.', 'error')
-        return redirect(url_for('forgot_password'))
-    
-    return render_template('forgot_password.html', show_sidebar=False)
+    # Legacy clients must also verify mailbox ownership.
+    return redirect(url_for('forgot_password'))
 
-@app.route('/reset_password/<token>', methods=['GET', 'POST'])
-def reset_password(token):
-    reset_token = PasswordResetToken.query.filter_by(Token=token, IsUsed=False).first()
-    
-    if not reset_token or reset_token.ExpiresAt < datetime.now():
-        flash('Geçersiz veya süresi dolmuş şifre sıfırlama bağlantısı.', 'error')
+
+@app.route('/reset_password', methods=['GET', 'POST'])
+def reset_password_entry():
+    if request.method == 'POST':
+        token = request.form.get('token', '')
+        if not 1 <= len(token) <= 128:
+            return redirect(url_for('login'))
+        digest = hashlib.sha256(token.encode('utf-8')).hexdigest()
+        record = PasswordResetToken.query.filter_by(TokenDigest=digest, IsUsed=False).first()
+        if not record or record.ExpiresAt <= datetime.now():
+            return redirect(url_for('login'))
+        session['reset_digest'] = digest
+        return redirect(url_for('reset_password_form'))
+    response = app.make_response(render_template('reset_password_exchange.html'))
+    response.headers['Content-Security-Policy'] = "default-src 'none'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'"
+    return response
+
+
+@app.route('/reset_password/form', methods=['GET', 'POST'])
+def reset_password_form():
+    digest = session.get('reset_digest')
+    if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
         return redirect(url_for('login'))
-    
+    record = PasswordResetToken.query.filter_by(TokenDigest=digest, IsUsed=False).first()
+    if not record or record.ExpiresAt <= datetime.now():
+        session.pop('reset_digest', None)
+        return redirect(url_for('login'))
     if request.method == 'POST':
         password = request.form.get('password')
-        confirm_password = request.form.get('confirm_password')
-        
-        if password != confirm_password:
-            flash('Şifreler eşleşmiyor.', 'error')
-            return redirect(url_for('reset_password', token=token))
-        
-        # Şifreyi güncelle
-        user = User.query.get(reset_token.UserId)
-        user.PasswordHash = hashlib.sha256(password.encode()).hexdigest()
-        
-        # Token'ı kullanıldı olarak işaretle
-        reset_token.IsUsed = True
-        
+        if password != request.form.get('confirm_password') or not _valid_password(password):
+            flash('Parolalar aynı olmalı; parola baş ve son boşluklar dışında en az 8 karakter ve toplamda en fazla 256 karakter olmalıdır.', 'error')
+            return redirect(url_for('reset_password_form'))
+        user = db.session.query(User).filter_by(UserId=record.UserId).with_for_update().one()
+        claimed = PasswordResetToken.query.filter_by(TokenDigest=digest, IsUsed=False).filter(
+            PasswordResetToken.ExpiresAt > datetime.now()).update({'IsUsed': True}, synchronize_session=False)
+        if claimed != 1:
+            db.session.rollback()
+            session.pop('reset_digest', None)
+            return redirect(url_for('login'))
+        user.PasswordHash = _hash_password(password)
+        PasswordResetToken.query.filter_by(UserId=user.UserId, IsUsed=False).update({'IsUsed': True})
         db.session.commit()
+        session.pop('reset_digest', None)
         flash('Şifreniz başarıyla güncellendi. Şimdi giriş yapabilirsiniz.', 'success')
         return redirect(url_for('login'))
-    
-    return render_template('reset_password.html', show_sidebar=False)
+    response = app.make_response(render_template('reset_password.html', show_sidebar=False))
+    response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    return response
+
+
+@app.route('/reset_password/<token>', methods=['GET'])
+def reset_password(token):
+    # All pre-cutover links are revoked by the PostgreSQL migration.
+    # Never echo the token or put it into the session.
+    return redirect(url_for('login'))
 
 @app.route('/report')
 @login_required
 def report():
-    today = datetime.now().date()
-    # Tamamlanan görevler (bugün tamamlananlar)
+    today = datetime.utcnow().date()
+    tomorrow = today + timedelta(days=1)
     completed_tasks = Task.query.filter(
-        Task.UserId == current_user.UserId,
-        Task.Status == 'completed',
-        db.text("CAST([Tasks].[CompletedAt] AS DATE) = :today")
-    ).params(today=today).all()
-    # Gecikmiş görevler (Status in ['new', 'pending'] ve DueDate < now)
+        Task.UserId == current_user.UserId, Task.Status == 'completed',
+        Task.CompletedAt >= today, Task.CompletedAt < tomorrow).all()
     overdue_tasks = Task.query.filter(
-        Task.UserId == current_user.UserId,
-        Task.Status.in_(['new', 'pending']),
-        Task.DueDate < datetime.now()
-    ).all()
-    # Toplam çalışma süresi (görev türü fark etmeksizin, o günün tüm TaskTime kayıtları)
-    total_time = db.session.query(db.func.sum(TaskTime.Duration)).join(Task).filter(
-        Task.UserId == current_user.UserId,
-        db.text("CAST([TaskTimes].[StartTime] AS DATE) = :today")
-    ).params(today=today).scalar() or 0
-    # Pomodoro süreleri (Serbest Çalışma görevlerinden)
-    pomodoro_time = db.session.query(db.func.sum(TaskTime.Duration)).join(Task).filter(
-        Task.UserId == current_user.UserId,
-        Task.Title == 'Serbest Çalışma',
-        db.text("CAST([TaskTimes].[StartTime] AS DATE) = :today")
-    ).params(today=today).scalar() or 0
+        Task.UserId == current_user.UserId, Task.Status.in_(['new', 'pending']),
+        Task.DueDate < datetime.now()).all()
+    pomodoro_time = db.session.query(func.sum(PomodoroSession.Duration)).filter(
+        PomodoroSession.UserId == current_user.UserId,
+        PomodoroSession.Type == 'pomodoro',
+        PomodoroSession.CreatedAt >= today, PomodoroSession.CreatedAt < tomorrow).scalar() or 0
     total_tasks = len(completed_tasks) + len(overdue_tasks)
     completion_rate = int((len(completed_tasks) / total_tasks) * 100) if total_tasks > 0 else 0
     return render_template(
@@ -3638,60 +4282,54 @@ def hide_question(question_id):
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'}), 500
 
 @app.route('/progress_report')
-@csrf.exempt
 @login_required
 def progress_report():
-    today = datetime.now().date()
-    week_ago = today - timedelta(days=7)
-    month_ago = today - timedelta(days=30)
+    now = datetime.utcnow()
+    today = now.date()
+    week_bound = today - timedelta(days=6)
+    month_bound = today - timedelta(days=29)
 
     # Haftalık ve aylık tamamlanan soru/görev
-    weekly_questions = Question.query.filter(
-        Question.UserId == current_user.UserId,
+    weekly_counts = dict(Question.query.with_entities(
+        Question.CategoryId, db.func.count(Question.QuestionId)
+    ).filter(
+        Question.UserId == current_user.UserId, Question.IsHidden.is_(False),
         Question.IsCompleted == True,
-        db.text("CAST([Questions].[CompletedAt] AS DATE) >= :week_ago")
-    ).params(week_ago=week_ago).all()
+        Question.CompletedAt <= now, Question.CompletedAt >= week_bound
+    ).group_by(Question.CategoryId).all())
     monthly_questions = Question.query.filter(
-        Question.UserId == current_user.UserId,
+        Question.UserId == current_user.UserId, Question.IsHidden.is_(False),
         Question.IsCompleted == True,
-        db.text("CAST([Questions].[CompletedAt] AS DATE) >= :month_ago")
-    ).params(month_ago=month_ago).all()
+        Question.CompletedAt <= now, Question.CompletedAt >= month_bound
+    ).count()
 
     weekly_tasks = Task.query.filter(
         Task.UserId == current_user.UserId,
         Task.Status == 'completed',
-        db.text("CAST([Tasks].[CompletedAt] AS DATE) >= :week_ago")
-    ).params(week_ago=week_ago).all()
+        Task.CompletedAt <= now, Task.CompletedAt >= week_bound
+    ).count()
     monthly_tasks = Task.query.filter(
         Task.UserId == current_user.UserId,
         Task.Status == 'completed',
-        db.text("CAST([Tasks].[CompletedAt] AS DATE) >= :month_ago")
-    ).params(month_ago=month_ago).all()
+        Task.CompletedAt <= now, Task.CompletedAt >= month_bound
+    ).count()
 
     # Kategori bazlı dağılım (haftalık)
-    categories = Category.query.all()
-    category_stats = []
-    for category in categories:
-        count = Question.query.filter(
-            Question.UserId == current_user.UserId,
-            Question.IsCompleted == True,
-            Question.CategoryId == category.CategoryId,
-            db.text("CAST([Questions].[CompletedAt] AS DATE) >= :week_ago")
-        ).params(week_ago=week_ago).count()
-        category_stats.append({
-            'category': category.Name,
-            'count': count
-        })
+    category_stats = [
+        {'category': category.Name, 'count': weekly_counts.get(category.CategoryId, 0)}
+        for category in Category.query.all()
+    ]
 
-    # Başarı oranı (haftalık)
-    total_weekly_questions = Question.query.filter(
-        Question.UserId == current_user.UserId,
-        db.text("CAST([Questions].[Repeat1Date] AS DATE) >= :week_ago")
-    ).params(week_ago=week_ago).count()
-    completed_weekly_questions = len(weekly_questions)
+    total_weekly_questions = Question.query.with_entities(Question.QuestionId).filter(
+        Question.UserId == current_user.UserId, Question.IsHidden.is_(False),
+        db.or_(
+            db.and_(Question.CompletedAt >= week_bound, Question.CompletedAt <= now, Question.IsCompleted == True),
+            db.and_(Question.Repeat1Date >= week_bound, Question.Repeat1Date < today + timedelta(days=1)))
+    ).count()
+    completed_weekly_questions = sum(weekly_counts.values())
     success_rate = int((completed_weekly_questions / total_weekly_questions) * 100) if total_weekly_questions > 0 else 0
 
     # Öneri ve hedef (en az yapılan kategori)
@@ -3703,14 +4341,15 @@ def progress_report():
         suggestion = f"Harika! Tüm kategorilerde iyi gidiyorsun."
 
     # Haftalık hedef (örnek: 10 soru)
-    weekly_goal = 10
+    goal = db.session.get(WeeklyGoal, current_user.UserId) if db.inspect(db.engine).has_table("WeeklyGoals") else None
+    weekly_goal = goal.Questions if goal else 100
     goal_message = f"Bu hafta en az {weekly_goal} soru çöz!"
 
     return jsonify({
         'weekly_questions': completed_weekly_questions,
-        'monthly_questions': len(monthly_questions),
-        'weekly_tasks': len(weekly_tasks),
-        'monthly_tasks': len(monthly_tasks),
+        'monthly_questions': monthly_questions,
+        'weekly_tasks': weekly_tasks,
+        'monthly_tasks': monthly_tasks,
         'success_rate': success_rate,
         'category_stats': category_stats,
         'suggestion': suggestion,
@@ -3721,25 +4360,28 @@ def progress_report():
 @login_required
 def progress():
     # Kullanıcının sorularını veritabanından çek
-    questions = Question.query.filter_by(UserId=current_user.UserId).all()
+    questions = Question.query.options(db.joinedload(Question.category)).filter_by(UserId=current_user.UserId, IsHidden=False).all()
 
     # Veriyi DataFrame formatına dönüştür
     data = []
     for q in questions:
         # Her tekrar tarihi için ayrı bir satır oluştur
+        subject = q.category.Name if q.category else 'Genel'
+        repeat_count = q.RepeatCount or 0
         if q.Repeat1Date:
-            data.append({'ders': q.category.Name, 'tekrar_no': 1, 'durum': 'tamamlandı' if q.RepeatCount >= 1 else 'kaçırıldı', 'date': q.Repeat1Date})
+            data.append({'ders': subject, 'tekrar_no': 1, 'durum': 'tamamlandı' if repeat_count >= 1 else 'kaçırıldı', 'date': q.Repeat1Date})
         if q.Repeat2Date:
-            data.append({'ders': q.category.Name, 'tekrar_no': 2, 'durum': 'tamamlandı' if q.RepeatCount >= 2 else 'kaçırıldı', 'date': q.Repeat2Date})
+            data.append({'ders': subject, 'tekrar_no': 2, 'durum': 'tamamlandı' if repeat_count >= 2 else 'kaçırıldı', 'date': q.Repeat2Date})
         if q.Repeat3Date:
-            data.append({'ders': q.category.Name, 'tekrar_no': 3, 'durum': 'tamamlandı' if q.RepeatCount >= 3 else 'kaçırıldı', 'date': q.Repeat3Date})
+            data.append({'ders': subject, 'tekrar_no': 3, 'durum': 'tamamlandı' if repeat_count >= 3 else 'kaçırıldı', 'date': q.Repeat3Date})
 
 
-    df = pd.DataFrame(data)
+    cutoff = datetime.now().date()
+    data = [item for item in data if item['date'].date() <= cutoff]
+    df = pd.DataFrame(data, columns=['ders', 'tekrar_no', 'durum', 'date'])
 
     # Tarih sütununu datetime formatına çevir (gerekirse)
-    if 'date' in df.columns:
-         df['date'] = pd.to_datetime(df['date'])
+    df['date'] = pd.to_datetime(df['date'])
 
 
     # --- İstatistikler ve Karşılaştırma Verileri ---
@@ -3761,13 +4403,13 @@ def progress():
         Task.UserId == current_user.UserId,
         Task.Status == 'completed',
         Task.CompletedAt >= datetime.combine(week_start, datetime.min.time()),
-        Task.CompletedAt <= datetime.combine(today + timedelta(days=1), datetime.min.time()) # Bugünü de dahil et
+        Task.CompletedAt < datetime.combine(today + timedelta(days=1), datetime.min.time()) # Bugünü de dahil et
     ).count()
     current_monthly_completed_tasks = Task.query.filter(
         Task.UserId == current_user.UserId,
         Task.Status == 'completed',
         Task.CompletedAt >= datetime.combine(month_ago_start, datetime.min.time()),
-        Task.CompletedAt <= datetime.combine(today + timedelta(days=1), datetime.min.time()) # Bugünü de dahil et
+        Task.CompletedAt < datetime.combine(today + timedelta(days=1), datetime.min.time()) # Bugünü de dahil et
     ).count()
 
 
@@ -3899,6 +4541,9 @@ def add_task():
         due_date_str = request.form.get('due_date')
         priority = request.form.get('priority')
         category = request.form.get('category')
+        if not (title and title.strip() and len(title)<=200 and priority and len(priority)<=20 and category and len(category)<=50):
+            flash('Görev alanlarını kontrol edin.', 'error')
+            return redirect(url_for('gorevlerim'))
 
         # Tarih formatını kontrol et ve dönüştür
         due_date = None
@@ -3932,7 +4577,7 @@ def add_task():
 
     except Exception as e:
         db.session.rollback()
-        flash('Görev eklenirken bir hata oluştu: ' + str(e), 'error')
+        flash('Görev eklenirken bir hata oluştu: ' + 'İşlem tamamlanamadı.', 'error')
 
     return redirect(url_for('gorevlerim'))
 
@@ -3962,9 +4607,66 @@ def update_book_progress(book_id):
 
     except Exception as e:
         db.session.rollback()
-        flash('Kitap ilerlemesi güncellenirken bir hata oluştu: ' + str(e), 'error')
+        flash('Kitap ilerlemesi güncellenirken bir hata oluştu: ' + 'İşlem tamamlanamadı.', 'error')
 
     return redirect(url_for('kitaplarim'))
+
+@app.post('/delete-book/<int:book_id>')
+@login_required
+def delete_book(book_id):
+    book = Book.query.filter_by(BookId=book_id, UserId=current_user.UserId).first()
+    if not book:
+        return jsonify(success=False), 404
+    try:
+        BookQuote.query.filter_by(BookId=book_id).delete()
+        db.session.delete(book)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify(success=False), 500
+    return jsonify(success=True)
+
+
+def _owned_quote(quote_id):
+    return BookQuote.query.join(Book).filter(
+        BookQuote.QuoteId == quote_id, Book.UserId == current_user.UserId
+    ).first()
+
+
+@app.post('/delete-quote/<int:quote_id>')
+@login_required
+def delete_quote(quote_id):
+    quote = _owned_quote(quote_id)
+    if not quote:
+        return jsonify(success=False), 404
+    try:
+        db.session.delete(quote)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify(success=False), 500
+    return jsonify(success=True)
+
+
+@app.post('/edit-quote/<int:quote_id>')
+@login_required
+def edit_quote(quote_id):
+    quote = _owned_quote(quote_id)
+    if not quote:
+        return jsonify(success=False), 404
+    page = request.form.get('page_number', type=int)
+    content = request.form.get('content', '').strip()
+    if not content or not page or not 1 <= page <= (quote.book.TotalPages or 0):
+        flash('Sayfa numarasını ve alıntı metnini kontrol edin.', 'error')
+    else:
+        try:
+            quote.PageNumber, quote.Content = page, content
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            flash('Alıntı kaydedilemedi.', 'error')
+    return redirect(url_for('kitaplarim'))
+
 
 @app.route('/add_quote/<int:book_id>', methods=['POST'])
 @login_required
@@ -3978,7 +4680,7 @@ def add_quote(book_id):
         page_number = request.form.get('page_number', type=int)
         content = request.form.get('content')
 
-        if page_number is None or content is None:
+        if page_number is None or not content or not content.strip():
             flash('Sayfa numarası ve alıntı içeriği gerekli.', 'error')
             return redirect(url_for('kitaplarim'))
             
@@ -4000,7 +4702,7 @@ def add_quote(book_id):
 
     except Exception as e:
         db.session.rollback()
-        flash('Alıntı eklenirken bir hata oluştu: ' + str(e), 'error')
+        flash('Alıntı eklenirken bir hata oluştu: ' + 'İşlem tamamlanamadı.', 'error')
 
     return redirect(url_for('kitaplarim'))
 
@@ -4033,7 +4735,7 @@ def add_book():
 
     except Exception as e:
         db.session.rollback()
-        flash('Kitap eklenirken bir hata oluştu: ' + str(e), 'error')
+        flash('Kitap eklenirken bir hata oluştu: ' + 'İşlem tamamlanamadı.', 'error')
 
     return redirect(url_for('kitaplarim'))
 
@@ -4050,6 +4752,9 @@ def edit_task(task_id):
         due_date_str = request.form.get('due_date')
         priority = request.form.get('priority')
         category = request.form.get('category')
+        if not (title and title.strip() and len(title)<=200 and priority and len(priority)<=20 and category and len(category)<=50):
+            flash('Görev alanlarını kontrol edin.', 'error')
+            return redirect(url_for('gorevlerim'))
         try:
             if due_date_str:
                 task.DueDate = datetime.strptime(due_date_str, '%Y-%m-%dT%H:%M')
@@ -4062,7 +4767,7 @@ def edit_task(task_id):
             return redirect(url_for('gorevlerim'))
         except Exception as e:
             db.session.rollback()
-            flash('Güncelleme sırasında hata oluştu: ' + str(e), 'error')
+            flash('Güncelleme sırasında hata oluştu: ' + 'İşlem tamamlanamadı.', 'error')
     return render_template('edit_task.html', task=task)
 
 @app.route('/delete_task', methods=['POST'])
@@ -4070,8 +4775,8 @@ def edit_task(task_id):
 def delete_task():
     import json
     data = request.get_json()
-    task_id = data.get('task_id')
-    if not task_id:
+    task_id = data.get('task_id') if isinstance(data, dict) else None
+    if type(task_id) is not int or task_id <= 0:
         return jsonify({'success': False, 'error': 'Görev ID eksik'}), 400
     task = Task.query.filter_by(TaskId=task_id, UserId=current_user.UserId).first()
     if not task:
@@ -4082,7 +4787,7 @@ def delete_task():
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'}), 500
 
 @app.route('/get_task/<int:task_id>')
 @login_required
@@ -4102,12 +4807,18 @@ def get_task(task_id):
 @app.route('/edit_task_modal', methods=['POST'])
 @login_required
 def edit_task_modal():
-    task_id = request.form.get('task_id')
+    raw_task_id = request.form.get('task_id', '')
+    try:
+        task_id = int(raw_task_id)
+    except (TypeError, ValueError):
+        return jsonify(success=False, error='Görev bulunamadı'), 404
     title = request.form.get('title')
     description = request.form.get('description')
     due_date_str = request.form.get('due_date')
     priority = request.form.get('priority')
     category = request.form.get('category')
+    if not (title and title.strip() and len(title)<=200 and priority and len(priority)<=20 and category and len(category)<=50):
+        return jsonify(success=False, error='Görev alanlarını kontrol edin.'), 400
     task = Task.query.filter_by(TaskId=task_id, UserId=current_user.UserId).first()
     if not task:
         return jsonify({'success': False, 'error': 'Görev bulunamadı'}), 404
@@ -4122,7 +4833,7 @@ def edit_task_modal():
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'})
 
 @app.route('/complete_task/<int:task_id>', methods=['POST'])
 @login_required
@@ -4131,86 +4842,25 @@ def complete_task(task_id):
     if not task:
         return jsonify({'success': False, 'error': 'Görev bulunamadı'}), 404
     try:
-        task.Status = 'completed'
-        task.CompletedAt = datetime.utcnow()
-        db.session.commit()
+        if task.Status != 'completed':
+            task.Status = 'completed'
+            task.CompletedAt = datetime.utcnow()
+            db.session.commit()
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({'success': False, 'error': 'İşlem tamamlanamadı.'})
 
 @app.route('/update_repeat_count/<int:question_id>', methods=['POST'])
 @login_required
 def update_repeat_count(question_id):
-    question = Question.query.get_or_404(question_id)
-    if question.UserId != current_user.UserId:
-        return jsonify({'success': False, 'error': 'Bu işlem için yetkiniz yok'}), 403
-
-    today = datetime.now().date()
-    # Bugünkü tekrar zaten yapılmış mı kontrolü
-    if question.RepeatCount == 0 and question.Repeat1Date and question.Repeat1Date.date() == today:
-        if question.RepeatCount > 0:
-            return jsonify({'success': False, 'error': 'Bugünkü tekrar zaten tamamlandı.'})
-    elif question.RepeatCount == 1 and question.Repeat2Date and question.Repeat2Date.date() == today:
-        if question.RepeatCount > 1:
-            return jsonify({'success': False, 'error': 'Bugünkü tekrar zaten tamamlandı.'})
-    elif question.RepeatCount == 2 and question.Repeat3Date and question.Repeat3Date.date() == today:
-        if question.RepeatCount > 2:
-            return jsonify({'success': False, 'error': 'Bugünkü tekrar zaten tamamlandı.'})
-
-    updated_dates = {
-        'repeat1': question.Repeat1Date.strftime('%d.%m.%Y') if question.Repeat1Date else 'Belirlenmedi',
-        'repeat2': question.Repeat2Date.strftime('%d.%m.%Y') if question.Repeat2Date else 'Belirlenmedi',
-        'repeat3': question.Repeat3Date.strftime('%d.%m.%Y') if question.Repeat3Date else 'Belirlenmedi',
-    }
-
-    if question.RepeatCount == 0:
-        question.RepeatCount = 1
-    elif question.RepeatCount == 1:
-        question.RepeatCount = 2
-    elif question.RepeatCount == 2:
-        question.RepeatCount = 3
-        question.IsCompleted = True
-    else:
-        return jsonify({'success': False, 'error': 'Zaten tamamlandı.'})
-
-    db.session.commit()
-
-    return jsonify({
-        'success': True,
-        'repeat_count': question.RepeatCount,
-        'is_completed': question.IsCompleted,
-        'updated_repeat_dates': updated_dates
-    })
+    return _advance_repeat_stage(question_id, failed=False)
 
 @app.route('/mark_failed/<int:question_id>', methods=['POST'])
 @login_required
 def mark_failed(question_id):
     """Kullanıcı 'Çözemedim' dediğinde çalışır. Tekrarı tamamlar ama hatayı kaydeder."""
-    question = Question.query.get_or_404(question_id)
-    if question.UserId != current_user.UserId:
-        return jsonify({'success': False, 'error': 'Yetkisiz işlem'}), 403
-
-    # Çözemedim sayısını artır
-    question.FailedAttempts = (question.FailedAttempts or 0) + 1
-    
-    # Ancak yine de tekrar sayısını artır (kullanıcı isteği üzerine)
-    if question.RepeatCount == 0:
-        question.RepeatCount = 1
-    elif question.RepeatCount == 1:
-        question.RepeatCount = 2
-    elif question.RepeatCount == 2:
-        question.RepeatCount = 3
-        question.IsCompleted = True
-    
-    db.session.commit()
-    
-    return jsonify({
-        'success': True, 
-        'message': 'Hata kaydedildi, tekrar ilerlemesi güncellendi.',
-        'failed_count': question.FailedAttempts,
-        'is_completed': question.IsCompleted
-    })
+    return _advance_repeat_stage(question_id, failed=True)
 
 @app.context_processor
 def inject_notifications():
@@ -4220,16 +4870,16 @@ def inject_notifications():
         notifications = []
 
         # Bugünün soruları bildirimi
-        today_questions_count = Question.query.filter(
+        today_questions_count = Question.query.with_entities(Question.QuestionId).filter(
             Question.UserId == current_user.UserId,
             Question.IsCompleted == False,
             Question.IsHidden == False,
             (
-                (Question.RepeatCount == 0) & (db.func.cast(Question.Repeat1Date, db.Date) == today)
+                (Question.RepeatCount == 0) & (_date_only_expr(Question.Repeat1Date) == today)
                 |
-                (Question.RepeatCount == 1) & (db.func.cast(Question.Repeat2Date, db.Date) == today)
+                (Question.RepeatCount == 1) & (_date_only_expr(Question.Repeat2Date) == today)
                 |
-                (Question.RepeatCount == 2) & (db.func.cast(Question.Repeat3Date, db.Date) == today)
+                (Question.RepeatCount == 2) & (_date_only_expr(Question.Repeat3Date) == today)
             )
         ).count()
         if today_questions_count > 0:
@@ -4310,7 +4960,7 @@ def next_question(current_id):
     if source == 'past':
         questions = Question.query.filter(
             Question.UserId == user_id,
-            Question.IsCompleted == False,
+            Question.IsCompleted == False, Question.IsHidden == False,
             Question.RepeatCount < 3,
             Question.QuestionId != current_id
         ).all()
@@ -4350,9 +5000,9 @@ def next_question(current_id):
                 Question.IsCompleted == False,
                 Question.IsHidden == False,
                 db.or_(
-                    db.and_(Question.RepeatCount == 0, db.cast(Question.Repeat1Date, db.Date) <= today),
-                    db.and_(Question.RepeatCount == 1, db.cast(Question.Repeat2Date, db.Date) <= today),
-                    db.and_(Question.RepeatCount == 2, db.cast(Question.Repeat3Date, db.Date) <= today)
+                    db.and_(Question.RepeatCount == 0, _date_only_expr(Question.Repeat1Date) <= today),
+                    db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat2Date) <= today),
+                    db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat3Date) <= today)
                 ),
                 Question.QuestionId != current_id
             ).order_by(Question.created_at.asc())
@@ -4362,9 +5012,9 @@ def next_question(current_id):
                 Question.IsCompleted == False,
                 Question.IsHidden == False,
                 db.or_(
-                    db.and_(Question.RepeatCount == 0, db.cast(Question.Repeat1Date, db.Date) <= today),
-                    db.and_(Question.RepeatCount == 1, db.cast(Question.Repeat2Date, db.Date) <= today),
-                    db.and_(Question.RepeatCount == 2, db.cast(Question.Repeat3Date, db.Date) <= today)
+                    db.and_(Question.RepeatCount == 0, _date_only_expr(Question.Repeat1Date) <= today),
+                    db.and_(Question.RepeatCount == 1, _date_only_expr(Question.Repeat2Date) <= today),
+                    db.and_(Question.RepeatCount == 2, _date_only_expr(Question.Repeat3Date) <= today)
                 ),
                 Question.QuestionId != current_id
             ).order_by(Question.QuestionId.asc())
@@ -4464,7 +5114,7 @@ def send_message():
             'videoUrl': default_videos[i % len(default_videos)],
             'likes': f"{random.randint(10, 99)}.{random.randint(1,9)}K",
             'bookmarks': f"{random.randint(1, 9)}.{random.randint(1,9)}K",
-            'imagePath': url_for('static', filename=q.ImagePath) if q.ImagePath else None
+            'imagePath': question_image_url(q)
         })
         
     # Eğer hiç soru yoksa boş kalmaması için örnek data ekleyelim
@@ -4540,8 +5190,9 @@ def solve_image():
         img_buf = io.BytesIO()
         pil_img.save(img_buf, format="JPEG")
         img_bytes = img_buf.getvalue()
-    except Exception as e:
-        return jsonify({"error": f"Görsel işlenirken hata oluştu: {str(e)}"}), 500
+    except Exception:
+        app.logger.exception("Uploaded question image could not be processed")
+        return jsonify({"error": "Görsel işlenirken hata oluştu."}), 500
 
     prompt = (
         "Bu görseldeki soruyu tespit et. "
@@ -4555,7 +5206,7 @@ def solve_image():
 
     # Yeni google.genai SDK ile gönder (v1 API — görsel destekli)
     try:
-        client = new_genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        client = _gemini_client()
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=[
@@ -4570,17 +5221,19 @@ def solve_image():
             return jsonify({"error": "Seçilen AI modeli desteklenmiyor. Lütfen model ayarlarını kontrol edin."}), 502
         if "429" in err_str or "quota" in err_str.lower() or "rate" in err_str.lower():
             return jsonify({"error": "API istek limiti aşıldı. Lütfen birkaç saniye bekleyip tekrar deneyin."}), 429
-        return jsonify({"error": f"Gemini API hatası: {err_str}"}), 502
+        app.logger.warning("Question image AI request failed (%s)", type(e).__name__)
+        return jsonify({"error": "Yapay zekâ hizmeti şu anda yanıt veremiyor."}), 502
 
     # JSON'u temizle ve ayrıştır
     json_match = _re.search(r'\{.*\}', raw, _re.DOTALL)
     if not json_match:
-        return jsonify({"error": "Yapay zeka yanıtı işlenemedi. Lütfen tekrar deneyin.", "raw": raw}), 500
+        return jsonify({"error": "Yapay zekâ yanıtı işlenemedi. Lütfen tekrar deneyin."}), 502
 
     try:
         result = _json.loads(json_match.group(0))
     except _json.JSONDecodeError as e:
-        return jsonify({"error": f"JSON ayrıştırma hatası: {str(e)}", "raw": raw}), 500
+        app.logger.warning("Question image AI returned invalid structured output")
+        return jsonify({"error": "Yapay zekâ yanıtı işlenemedi. Lütfen tekrar deneyin."}), 502
 
     # Zorunlu alanlar kontrolü
     for field in ("detected_text", "subject", "topic", "difficulty", "solution_steps", "final_answer"):
@@ -4638,20 +5291,6 @@ def save_solved_question():
     if not category:
         return jsonify({"error": "Kategori bulunamadı. Lütfen önce kategori oluşturun."}), 500
 
-    # --- Görseli kaydet ---
-    image_path = None
-    if file and file.filename:
-        try:
-            ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else 'jpg'
-            unique_name = f"{uuid.uuid4().hex}_solved.{ext}"
-            save_dir = os.path.join(app.root_path, 'static', 'uploads')
-            os.makedirs(save_dir, exist_ok=True)
-            full_path = os.path.join(save_dir, unique_name)
-            file.save(full_path)
-            image_path = f"uploads/{unique_name}"
-        except Exception as e:
-            print(f"Image save error: {e}")
-
     # --- Açıklama oluştur (JSON formatında — görüntüleme için zengin) ---
     try:
         steps = _json.loads(solution_steps_raw)
@@ -4690,15 +5329,28 @@ def save_solved_question():
         Repeat2Date=repeat2_date,
         Repeat3Date=repeat3_date,
         Explanation=explanation,
-        ImagePath=image_path,
         IsHidden=False
     )
+    owner_id = current_user.UserId
+    # --- Görseli kullanıcıya özel private depoya kaydet ---
+    image_path = None
+    if file and file.filename:
+        try:
+            image_path = _save_private_image(file, QUESTION_UPLOAD_DIR, current_user.UserId)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        except Exception as exc:
+            app.logger.warning("Private question image storage failed (%s)", type(exc).__name__)
+            return jsonify({"error": "Görsel güvenli biçimde kaydedilemedi."}), 500
+
     try:
+        new_q.ImagePath = image_path
         db.session.add(new_q)
         db.session.commit()
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return jsonify({"error": f"Veritabanı hatası: {str(e)}"}), 500
+        _remove_question_image(owner_id, image_path)
+        return jsonify(error="Soru kaydedilemedi."), 500
 
     return jsonify({
         "success": True,
@@ -4712,7 +5364,5 @@ def save_solved_question():
 
 
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='127.0.0.1', port=5000)
 

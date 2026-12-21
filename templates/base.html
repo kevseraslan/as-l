@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ url_for('static', filename='js/csrf-fetch.js') }}" defer></script>
     <meta name="description" content="ReviseMe - Kişiselleştirilmiş tekrar sistemi ve öğrenme platformu">
     <meta name="theme-color" content="#4e73df">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -955,6 +956,7 @@
     </script>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body style="padding-top: 56px;">
     <!-- Header ve Navbar -->
@@ -991,9 +993,9 @@
         <div class="mini-pomodoro-header">
             <span id="miniTimerMode">Odaklanma</span>
             <div class="mini-pomodoro-controls">
-                <button id="miniToggleBtn" class="mini-btn"><i class="fas fa-play"></i></button>
-                <button id="miniMinimizeBtn" class="mini-btn"><i class="fas fa-minus"></i></button>
-                <button id="miniCloseBtn" class="mini-btn"><i class="fas fa-times"></i></button>
+                <button id="miniToggleBtn" class="mini-btn" type="button" aria-label="Zamanlayıcıyı başlat veya duraklat"><i class="fas fa-play" aria-hidden="true"></i></button>
+                <button id="miniMinimizeBtn" class="mini-btn" type="button" aria-label="Zamanlayıcıyı küçült"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                <button id="miniCloseBtn" class="mini-btn" type="button" aria-label="Zamanlayıcıyı kapat"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </div>
         <div id="miniTimerDisplay" class="mini-timer">25:00</div>
@@ -1003,7 +1005,7 @@
     </div>
 
     <div id="miniPomodoroMinimized" class="mini-pomodoro-minimized" style="display: none;">
-        <button id="miniRestoreBtn" class="mini-btn"><i class="fas fa-clock"></i></button>
+        <button id="miniRestoreBtn" class="mini-btn" type="button" aria-label="Zamanlayıcıyı geri yükle"><i class="fas fa-clock" aria-hidden="true"></i></button>
     </div>
 
     <style>

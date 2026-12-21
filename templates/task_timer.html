@@ -101,7 +101,7 @@
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title" id="breakModalLabel">Mola Zamanı!</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <div class="modal-body text-center">
                 <i class="fas fa-coffee fa-4x mb-3 text-info"></i>
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded', function() {
         alertDiv.style.zIndex = '9999';
         alertDiv.innerHTML = `
             ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
         `;
         document.body.appendChild(alertDiv);
         
@@ -422,4 +422,4 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
-{% endblock content %}
+{% endblock scripts %}

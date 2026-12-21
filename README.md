@@ -1,81 +1,36 @@
-# ReviseMe - Soru Tekrar ve Öğrenme Platformu
+# ReviseMe
 
-ReviseMe, öğrencilerin soruları tekrar etmelerine ve öğrenmelerine yardımcı olan bir web uygulamasıdır.
-
-## Özellikler
-
-- Kullanıcı girişi ve şifre yönetimi
-- Soru ekleme ve düzenleme
-- Soru tekrar sistemi
-- Not alma özelliği
-- Favori sorular
-- Kategori ve zorluk seviyesine göre sınıflandırma
-- Gelişim takibi ve raporlama
-- Bildirim sistemi
-- Motive edici mesajlar
-
-## Gereksinimler
-
-- Python 3.8 veya üzeri
-- MSSQL Server
-- ODBC Driver 17 for SQL Server
-
-## Kurulum
-
-1. Projeyi klonlayın:
-```bash
-git clone https://github.com/yourusername/revise-me.git
-cd revise-me
-```
-
-2. Sanal ortam oluşturun ve aktifleştirin:
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-venv\Scripts\activate     # Windows
-```
-
-3. Gerekli paketleri yükleyin:
-```bash
-pip install -r requirements.txt
-```
-
-4. Veritabanı bağlantı bilgilerini ayarlayın:
-- `config.py` dosyasındaki `SQLALCHEMY_DATABASE_URI` değişkenini kendi veritabanı bilgilerinizle güncelleyin.
-
-5. Uygulamayı çalıştırın:
-```bash
-python app.py
-```
+ReviseMe, öğrencilerin sorularını düzenlemesine, tekrarlarını takip etmesine ve çalışma ilerlemesini izlemesine yardımcı olan bir web uygulamasıdır. Canlı adresler: [revisemee.com](https://revisemee.com) ve [www.revisemee.com](https://www.revisemee.com).
 
 ## Kullanım
 
-1. Tarayıcınızda `http://localhost:5000` adresine gidin
-2. Yeni bir hesap oluşturun veya mevcut hesabınızla giriş yapın
-3. Sorularınızı ekleyin ve yönetmeye başlayın
+Kullanıcılar hesap oluşturabilir, giriş yapabilir ve parola sıfırlayabilir; soru, kategori, favori ve notlarıyla çalışabilir; tekrarları, görevleri, hedefleri ve Pomodoro oturumlarını takip edebilir. Quiz ve soru üretimi gibi yapay zekâ özellikleri harici sağlayıcıya bağlıdır. Sağlayıcı davranışı önceki otomatik kontrollerde taklit edilmiştir; bu çalışma sırasında gerçek Gemini çağrısı yapılmamıştır.
 
-## Veritabanı Yapısı
+Akademik sunumda mevcut bir hesapla giriş yapıp soru havuzunu, tekrar ekranını, görevleri ve ilerleme görünümünü gösterebilirsiniz. Önceki sınama kanıtları ve bunların sınırları [özellik kapsama matrisinde](docs/phase5/FEATURE_COVERAGE_MATRIX.md) yer alır. Bunlar bütün kullanıcı akışlarının veya gerçek AI sağlayıcısının yeniden doğrulandığı anlamına gelmez.
 
-Uygulama aşağıdaki tabloları kullanır:
+## Canlı ortam
 
-- Users: Kullanıcı bilgileri
-- Questions: Sorular
-- Categories: Kategoriler
-- Notes: Notlar
-- Favorites: Favori sorular
-- Notifications: Bildirimler
-- RepeatSettings: Tekrar ayarları
-- Reports: Raporlar
-- StudyPlans: Çalışma planları
+- Flask uygulaması Python 3.12 ile Gunicorn/WSGI üzerinde çalışır; veritabanı PostgreSQL 17'dir.
+- `reviseme-web.service` web uygulamasını, `reviseme-scheduler.service` tekil zamanlayıcıyı çalıştırır. HTTPS mevcut Caddy üzerinden sunulur.
+- Parola sıfırlama e-postaları Resend ile gönderilir. Kullanıcının kontrollü gerçek teslimat ve parola değiştirme doğrulaması önceki kabulde kaydedilmiştir.
+- Google OAuth yönlendirmesi yapılandırıldı; gerçek Google hesabıyla giriş ayrıca doğrulanmalıdır. Cloudflare gelen posta MX/SPF ve Resend gönderim DNS kayıtları görüldü; kurumsal adreslere gerçek teslimat ayrıca doğrulanmalıdır.
+- Giriş ve kayıt sayfalarının stilleri yerel CSS dosyalarıdır. Font ve bazı görseller ayrı harici kaynaklardan yüklenebilir.
+  Bu iki CSS dosyası Tailwind CSS 3.4.17, forms 0.5.10 ve container-queries 0.1.1 ile ilgili şablonlar ayrı taranarak derlenmiştir; sınıflar değişirse stiller yeniden üretilmelidir. Derleme araçları çalışma zamanında gerekli değildir.
 
-## Katkıda Bulunma
+Salt okunur sağlık kontrolü:
 
-1. Bu depoyu fork edin
-2. Yeni bir branch oluşturun (`git checkout -b feature/amazing-feature`)
-3. Değişikliklerinizi commit edin (`git commit -m 'Add some amazing feature'`)
-4. Branch'inizi push edin (`git push origin feature/amazing-feature`)
-5. Bir Pull Request oluşturun
+```sh
+curl -fsS https://revisemee.com/health/live
+curl -fsS https://revisemee.com/health/ready
+systemctl is-active reviseme-web.service reviseme-scheduler.service
+```
 
-## Lisans
+Production ayarları `/root/as-l/.env` içinde, root sahipliğinde ve `0600` izniyle tutulur. Kimlik bilgilerini, oturum anahtarlarını veya veritabanı bağlantısını çıktılara ya da Git'e yazmayın. Uygulama dizininde kayıtlı olmayan production değişiklikleri bulunduğundan, yalnız Git commit numarası çalışan kodu tam olarak tanımlamaz.
 
-Bu proje MIT lisansı altında lisanslanmıştır. Detaylar için `LICENSE` dosyasına bakın. 
+## İşletim, yedek ve test
+
+Dağıtım ve geri dönüş için [deployment runbook](docs/phase5/DEPLOYMENT_RUNBOOK.md), [geri dönüş runbook'u](docs/deployment/ROLLBACK_RUNBOOK.md) ve [güncel hazırlık kaydı](docs/phase5/FINAL_PRODUCTION_READINESS.md) kullanılır. Yerel PostgreSQL ve medya yedekleri `/root/backups/reviseme/` altında tutulur; en güncel yedeğin ayrı veritabanına geri yükleme kanıtı ilgili rapordadır. Sunucu dışı yedekleme ve harici izleme kapsam dışıdır; sunucunun kaybı yerel yedekleri de etkileyebilir.
+
+Bağımlılıklar `requirements.txt` içinde tanımlıdır. Otomatik testler geçici, izole veritabanında çalıştırılmalı; production ortam değişkenleri test sürecine verilmemeli ve gerçek sağlayıcılar engellenmelidir. Önceki regresyon sonuçları ile güncel değişikliklere ait sınamalar ayrı değerlendirilir; ayrıntılar [güncel hazırlık kaydındadır](docs/phase5/FINAL_PRODUCTION_READINESS.md). Yük ve dayanıklılık kanıtları [SOAK_TEST_REPORT.md](docs/phase5/SOAK_TEST_REPORT.md) dosyasında tutulur.
+
+CI/CD işletimi ve koruma sınırları: [ReviseMe dağıtım runbook’u](docs/deployment/CICD.md).

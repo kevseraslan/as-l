@@ -24,8 +24,8 @@
             <div class="row">
                 <div class="col-md-8">
                     <div class="card mb-4">
-                        {% if question.ImagePath %}
-                        <img src="{{ url_for('static', filename=question.ImagePath) }}" class="card-img-top" alt="Soru Görseli" style="max-height: 400px; object-fit: contain;">
+                        {% if question.ImagePath or question.PhotoPath %}
+                        <img src="{{ question_image_url(question) }}" class="card-img-top" alt="Soru Görseli" style="max-height: 400px; object-fit: contain;">
                         {% endif %}
                         <div class="card-body">
                             <h5 class="card-title">Soru İçeriği</h5>
@@ -68,7 +68,7 @@
                         <div class="card-body">
                             <form id="noteForm" class="mb-3">
                                 <div class="mb-3">
-                                    <textarea class="form-control" id="noteContent" rows="3" placeholder="Not ekle..."></textarea>
+                                    <textarea class="form-control" id="noteContent" rows="3" placeholder="Not ekle..." aria-label="Not ekle..."></textarea>
                                 </div>
                                 <button type="submit" class="btn btn-primary">
                                     <i class="fas fa-plus"></i> Not Ekle
@@ -101,7 +101,8 @@ function toggleFavorite(questionId) {
         headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        }
+        },
+        body: JSON.stringify({ expected_repeat_count: {{ question.RepeatCount|int }} })
     })
     .then(response => response.json())
     .then(data => {

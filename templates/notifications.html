@@ -42,6 +42,7 @@
     </style>
     <style> html { font-size: 18px !important; } </style>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-[#F8F5FF] text-on-surface font-body-md">
 
@@ -150,24 +151,24 @@
                     <div class="space-y-4 relative z-10 block">
                         {% if past_questions|length > 0 %}
                             {% for question in past_questions[:3] %}
-                            <!-- Overdue Item -->
-                            <div class="bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between gap-4 hover:border-red-300 transition-colors">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-error shrink-0 font-bold">
-                                        !
-                                    </div>
-                                    <div class="min-w-0">
-                                        <h6 class="font-bold text-sm text-slate-800 truncate">{{ question.content|truncate(35) }}</h6>
-                                        <p class="text-[10px] text-error font-bold uppercase mt-0.5">Acil Tekrar (#{{ question.RepeatCount + 1 }})</p>
-                                    </div>
-                                </div>
-                                <a href="{{ url_for('view_question', question_id=question.QuestionId) }}" class="bg-error text-white px-3.5 py-2 rounded-xl text-[10px] font-bold hover:-translate-y-0.5 shadow-md shadow-error/30 transition-all shrink-0 active:scale-95">Hemen Tekrar Et</a>
-                            </div>
-                            {% endfor %}
+                            
+<article class="flex flex-wrap gap-3 items-center bg-white rounded-2xl border border-red-100 p-3">
+{% set preview = question_image_url(question) %}
+{% if preview %}
+<img src="{{ preview }}" width="96" height="96" style="width:96px;height:96px;object-fit:contain" alt="Soru önizlemesi" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+{% endif %}
+<span class="text-xs text-slate-600" style="overflow-wrap:anywhere;max-width:100%" {% if preview %}hidden{% endif %}>{{ (question.content or 'Görsel yok')|truncate(48) }}</span>
+<div style="flex:1 1 105px;overflow-wrap:anywhere">
+<h6 class="font-bold text-sm">{{ question.category.Name if question.category else 'Genel' }}</h6>
+{% if question.topic %}<p class="text-xs text-slate-600">{{ question.topic }}</p>{% endif %}
+<p class="text-xs font-bold text-red-700">{{ question.RepeatCount + 1 }}. tekrar gecikti</p></div>
+<a href="{{ url_for('view_question',question_id=question.QuestionId) }}" class="bg-error text-white px-3 py-3 rounded-xl text-sm font-bold text-center w-full sm:w-auto">Hemen Tekrar Et</a>
+</article>
+{% endfor %}
                             
                             <div class="mt-6 flex items-center gap-2 p-4 bg-error text-white rounded-2xl shadow-lg shadow-error/20">
                                 <span class="material-symbols-outlined text-xl" data-icon="warning">warning</span>
-                                <p class="text-xs font-bold leading-tight">Unutma Eğrisi (Forgetting Curve) etkisini azaltmak için hemen tamamla!</p>
+                                <p class="text-xs font-bold leading-tight">Unutma Eğrisi etkisini azaltmak için hemen tamamla!</p>
                             </div>
                             
                             <a href="{{ url_for('past_questions') }}" class="block text-center text-xs font-bold text-error mt-4 hover:underline">

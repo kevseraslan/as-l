@@ -1,10 +1,15 @@
 // Question deletion confirmation
+function reviseCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
 function deleteQuestion(questionId) {
     if (confirm('Bu soruyu silmek istediğinizden emin misiniz?')) {
         fetch(`/question/${questionId}/delete`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRFToken': reviseCsrfToken(),
             }
         })
         .then(response => response.json())
@@ -43,6 +48,7 @@ function markAsCompleted(questionId) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': reviseCsrfToken(),
         }
     })
     .then(response => response.json())
@@ -67,6 +73,7 @@ function addNote(questionId) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRFToken': reviseCsrfToken(),
             },
             body: JSON.stringify({ content: noteContent })
         })
@@ -91,6 +98,7 @@ function toggleFavorite(questionId) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': reviseCsrfToken(),
         }
     })
     .then(response => response.json())
@@ -113,4 +121,4 @@ document.addEventListener('DOMContentLoaded', function() {
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
-}); 
+});

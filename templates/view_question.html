@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="light" lang="tr">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Soru Görüntüle - ReviseMe</title>
 <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
+<script src="{{ url_for('static', filename='js/csrf-fetch.js') }}" defer></script>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
@@ -105,6 +106,7 @@
         }
     </script>
     <style> html { font-size: 18px !important; } </style>
+<link rel="stylesheet" href="/static/css/revise.css">
 </head>
 <body class="bg-background text-on-background min-h-screen">
 <!-- Top Navigation Bar -->
@@ -112,8 +114,8 @@
 <div class="flex items-center gap-8">
 <a href="{{ url_for('index') }}" style="text-decoration: none;" class="text-xl font-bold tracking-tighter text-violet-700">ReviseMe</a>
 <nav class="hidden md:flex gap-6">
-<a class="text-slate-500 hover:text-slate-900 font-sans text-sm font-medium tracking-tight transition-colors" href="{{ url_for('index') }}" style="text-decoration:none;">Dashboard</a>
-<a class="text-violet-700 border-b-2 border-violet-700 pb-1 font-sans text-sm font-medium tracking-tight" href="{{ url_for('hedefleyici') }}" style="text-decoration:none;">Practice</a>
+<a class="text-slate-500 hover:text-slate-900 font-sans text-sm font-medium tracking-tight transition-colors" href="{{ url_for('index') }}" style="text-decoration:none;">Kontrol Paneli</a>
+<a class="text-violet-700 border-b-2 border-violet-700 pb-1 font-sans text-sm font-medium tracking-tight" href="{{ url_for('hedefleyici') }}" style="text-decoration:none;">Hedefleyici</a>
 </nav>
 </div>
 <div class="flex items-center gap-4">
@@ -168,7 +170,7 @@
             <div class="mt-6 rounded-2xl overflow-hidden premium-shadow" style="width: 315px; height: 560px; background: #000; display: flex; align-items: center; justify-content: center;">
                 <iframe width="100%" height="100%" 
                     src="https://www.youtube-nocookie.com/embed/{{ video_id }}?autoplay=0&rel=0&modestbranding=1&playsinline=1" 
-                    title="YouTube video player" frameborder="0" 
+                    title="YouTube video oynatıcısı" frameborder="0" 
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                     allowfullscreen>
                 </iframe>
@@ -189,9 +191,9 @@
 </a>
 </div>
 </div>
-{% if question.ImagePath %}
+{% if question.ImagePath or question.PhotoPath %}
 <div class="relative w-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 p-4 flex items-center justify-center">
-<img src="{{ url_for('static', filename=question.ImagePath) }}" class="max-w-full max-h-[500px] object-contain" alt="Question Image" />
+<img src="{{ question_image_url(question) }}" class="max-w-full max-h-[500px] object-contain" alt="Soru görseli" />
 </div>
 {% endif %}
 
@@ -224,12 +226,12 @@
 </div>
 
 {% if question.Explanation %}
-<!-- AI Çözüm Açıklaması -->
+<!-- Yapay Zekâ Çözüm Açıklaması -->
 <div class="rounded-2xl overflow-hidden border border-purple-100 shadow-[0_4px_16px_rgba(98,0,238,0.06)]">
   <!-- Header -->
   <div class="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-[#6200EE] to-[#4e73df]">
     <span class="material-symbols-outlined text-white text-base">auto_awesome</span>
-    <span class="text-white font-bold text-sm">AI Çözüm Açıklaması</span>
+    <span class="text-white font-bold text-sm">Yapay Zekâ Çözüm Açıklaması</span>
   </div>
 
   <div class="bg-white p-5" id="explanation-body">
@@ -347,7 +349,7 @@
 </div>
 
 <form id="noteForm" class="flex flex-col gap-3">
-    <textarea id="noteContent" class="flex-1 w-full p-4 rounded-2xl border-none bg-slate-50/50 focus:ring-2 focus:ring-primary-container/20 font-body-md text-body-md placeholder:text-slate-400 resize-none min-h-[150px]" placeholder="Bu soruyla ilgili notlarınızı buraya yazabilirsiniz..."></textarea>
+    <textarea id="noteContent" class="flex-1 w-full p-4 rounded-2xl border-none bg-slate-50/50 focus:ring-2 focus:ring-primary-container/20 font-body-md text-body-md placeholder:text-slate-400 resize-none min-h-[150px]" placeholder="Bu soruyla ilgili notlarınızı buraya yazabilirsiniz..." aria-label="Bu soruyla ilgili notlarınızı buraya yazabilirsiniz..."></textarea>
     <button type="submit" class="self-end px-4 py-2 bg-primary text-white text-sm font-bold rounded-lg hover:bg-primary-container transition-colors">Not Ekle</button>
 </form>
 
@@ -467,7 +469,8 @@ function markCompletedPast(questionId) {
         headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-        }
+        },
+        body: JSON.stringify({ expected_repeat_count: {{ question.RepeatCount|int }} })
     })
     .then(response => response.json())
     .then(data => {
@@ -511,7 +514,8 @@ function markFailed(questionId) {
         headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-        }
+        },
+        body: JSON.stringify({ expected_repeat_count: {{ question.RepeatCount|int }} })
     })
     .then(response => response.json())
     .then(data => {

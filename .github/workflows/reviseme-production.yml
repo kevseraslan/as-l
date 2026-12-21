@@ -15,7 +15,7 @@ concurrency:
 jobs:
   test:
     name: Test (${{ matrix.database }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -57,7 +57,7 @@ jobs:
     name: Deploy ReviseMe
     needs: test
     if: github.ref == 'refs/heads/main' && vars.REVISEME_AUTODEPLOY == 'enabled'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
     steps:

@@ -57,24 +57,12 @@ jobs:
     name: Deploy ReviseMe
     needs: test
     if: github.ref == 'refs/heads/main' && vars.REVISEME_AUTODEPLOY == 'enabled'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, reviseme-production-deploy]
     timeout-minutes: 15
     environment: production
     steps:
-      - name: Deploy tested commit via restricted SSH key
-        env:
-          REVISEME_DEPLOY_KEY: ${{ secrets.REVISEME_DEPLOY_KEY }}
-          REVISEME_HOST_KEY: ${{ vars.REVISEME_HOST_KEY }}
+      - name: Deploy tested commit via restricted local helper
         run: |
           set -eu
-          umask 077
-          workdir="$(mktemp -d)"
-          trap 'rm -rf "$workdir"' EXIT
-          test -n "$REVISEME_DEPLOY_KEY"
-          test -n "$REVISEME_HOST_KEY"
-          printf '%s\n' "$REVISEME_DEPLOY_KEY" > "$workdir/key"
-          printf '%s\n' "$REVISEME_HOST_KEY" > "$workdir/known_hosts"
-          ssh -i "$workdir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$workdir/known_hosts" \
-            -o ConnectTimeout=15 reviseme-deploy@13.140.212.119 \
-            "$GITHUB_SHA $GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+          sudo -n /usr/local/sbin/reviseme-cicd-entry \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
